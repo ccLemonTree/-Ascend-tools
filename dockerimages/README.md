@@ -9,7 +9,7 @@
 
     1.32.0.0版本轻量级开发环境docker镜像。环境内已经准备好了安装MindStudio的一切条件，用户只需要将获取到的MindStudio包解压并配置DDK即可完成安装，按照readme操作即可使用。   
 
-2. [**atlas200dk_standard**](https://gitee.com/lovingascend/dockerimages/tree/1.32.0.0/atlas200dk_standard)    
+2. [**atlas200dk_standard**](../atlas200dk_standard)    
 
     1.32.0.0版本标准级开发环境docker镜像。环境内已经准备好了安装MindStudio的一切条件，环境内已经准备好了安装MindStudio的一切条件，并将MindStudio包、DDK包、run包放置在docker普通用户的HOME目录下，用户直接解压安装即可，按照readme操作即可使用。   
 
