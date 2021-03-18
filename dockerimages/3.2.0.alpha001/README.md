@@ -1,6 +1,13 @@
  ### 简介 
-本文档构建atlas300-3.2.0.alpha001合设容器镜像，具有可扩展性。
+本文档构建atlas300-3.2.0.alpha001合设容器镜像，具有可扩展性。   
+这里制作好了现成的，大家按照帖子里的方法安装了docker后，拉下来就可以用了。   
+docker pull swr.cn-north-4.myhuaweicloud.com/ascend-develop/atlas300-catenation:3.2.0.alpha001    
 
+  **docker run -it -e ASCEND_VISIBLE_DEVICES=xxx -v \\${install_path}/driver:${install_path}/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi atlas300-catenation:3.2.0.alpha001** 
+
+其中${install_path}为驱动安装路径。    
+
+详细操作步骤如下：
  ### 前提条件： 
 1.容器场景，需用户自行安装docker（版本要求大于等于18.03）。   
 - 切换到root用户，更新源并安装docker，这里使用docker.io即可    
@@ -95,7 +102,7 @@ docker run -it f259a137e3e0 /bin/bash
 4.打包成镜像后就可以使用命令进入容器运行样例了。   
 AscendDocker Runtime默认挂载的内容如[AscendDocker Runtime](https://support.huaweicloud.com/instg-container-image202/atlasdo_03_0027.html)默认挂载内容所示。若用户在宿主机安装驱动时采用的是指定路径方式，需自行挂载所需目录和文件。命令示例如下（请根据实际情况修改）：   
 
-docker run -it -e ASCEND_VISIBLE_DEVICES=xxx -v ${install_path}/driver:${install_path}/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi image-name
+  **docker run -it -e ASCEND_VISIBLE_DEVICES=xxx -v \\${install_path}/driver:${install_path}/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi image-name** 
 
 其中${install_path}为驱动安装路径。  
 ![输入图片说明](https://images.gitee.com/uploads/images/2021/0318/152256_790a9ef8_7985487.png "屏幕截图.png")
