@@ -13,4 +13,8 @@ After determining the required image, click the corresponding tag to go to the i
 
 2. [**Ascend-Toolkit-20.1**](https://gitee.com/lovingascend/dockerimages/tree/master/Ascend-Toolkit-20.1)
 
-    20.1 version development environment docker image. Mindstudio and ADK have been installed in the environment, directly open Mindsutido to use.    
+    20.1 version development environment docker image. Mindstudio and ADK have been installed in the environment, directly open Mindsutido to use.   
+ 
+3. [**atlas300-catenation:3.2.0.alpha001**](./atlas300-catenation:3.2.0.alpha001)
+
+    3.2.0. Alpha001 version 300 combined Docker image, can be used according to README operation.
