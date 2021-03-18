@@ -6,7 +6,7 @@
 使用命令进入容器    
   **docker run -it -e ASCEND_VISIBLE_DEVICES=0 -v \\${install_path}/driver:${install_path}/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi swr.cn-north-4.myhuaweicloud.com/ascend-develop/atlas300-catenation:3.2.0.alpha001**    
 
-其中${install_path}为驱动安装路径。    
+其中${install_path}为驱动安装路径（下面有安装驱动的链接）。    
 
 详细操作步骤如下：
  ### 前提条件： 
