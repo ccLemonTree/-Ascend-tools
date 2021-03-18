@@ -2,7 +2,8 @@
 本文档构建atlas300-3.2.0.alpha001合设容器镜像，具有可扩展性。   
 这里制作好了现成的，大家按照帖子里的方法安装了docker后，拉下来就可以用了。   
  **docker pull swr.cn-north-4.myhuaweicloud.com/ascend-develop/atlas300-catenation:3.2.0.alpha001**     
-使用命令进入容器
+
+使用命令进入容器    
   **docker run -it -e ASCEND_VISIBLE_DEVICES=xxx -v \\${install_path}/driver:${install_path}/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi atlas300-catenation:3.2.0.alpha001** 
 
 其中${install_path}为驱动安装路径。    
