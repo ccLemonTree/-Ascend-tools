@@ -10,6 +10,8 @@
 
     20.0版本开发环境docker镜像，按照readme操作即可使用。
 
-2. [**Ascend-Toolkit-20.1**](./Ascend-Toolkit-20.1)
+2. [**Ascend-Toolkit-20.1**](./Ascend-Toolkit-20.1)  
 
-    20.1版本开发环境docker镜像，按照readme操作即可使用。
+    20.1版本开发环境docker镜像，按照readme操作即可使用。   
+3. [ **atlas300-catenation:3.2.0.alpha001** ]（./atlas300-catenation:3.2.0.alpha001）
+    3.2.0.alpha001版本300合设docker镜像，按照readme操作即可使用
