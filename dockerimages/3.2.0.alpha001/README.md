@@ -3,10 +3,10 @@
 
  ### 前提条件： 
 1.容器场景，需用户自行安装docker（版本要求大于等于18.03）。   
-- 切换到root用户，更新源并安装docker，这里使用docker.io即可
-su - root
-apt-get update
-apt-get install docker.io
+- 切换到root用户，更新源并安装docker，这里使用docker.io即可    
+su - root   
+apt-get update   
+apt-get install docker.io   
 - 创建docker用户组，应用用户加入docker组    
 （1）创建docker用户组     
     sudo groupadd docker     
@@ -76,19 +76,20 @@ docker run -it f259a137e3e0 /bin/bash
 
       4.  安装python3-opencv  
     **sudo apt-get install python3-opencv**     
-   - 5.PyAv
+   - 5.PyAv   
      1.安装依赖   
       **sudo apt install libavdevice-dev libavfilter-dev**    
-     2.进入PyAV 
-       **git clone https://gitee.com/mirrors/PyAV.git
-      cd PyAV**    
+     2.进入PyAV      
+       **git clone https://gitee.com/mirrors/PyAV.git    
+        cd PyAV**    
      3.进行编译      
        python3 setup.py build --ffmpeg-dir=/home/HwHiAiUser/ascend_ddk/x86     
 
 2.删除无用的安装包   
 
 3.将容器打包成镜像    
- **docker commit -m "description" -a "author_info"  （容器id或者名称）“镜像的仓库名”**  
+ **docker commit -m "description" -a "author_info"  （容器id或者名称）“镜像的仓库名”**   
+上图中容器id为72c6acc5a327，用户也可以用docker ps来查看正在运行的容器id，docker ps -a查看所有容器
 -m 和-a 可以不写
       
 4.打包成镜像后就可以使用命令进入容器运行样例了。   
