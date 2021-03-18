@@ -40,12 +40,12 @@ cp -r /usr/local/Ascend/toolbox/latest/Ascend-Docker-Images /home/HwHiAiUser/
 
 3.构建镜像ascendbase-infer。    
  a.进入Dockerfile所在路径。   
-   cd /home/HwHiAiUser/Ascend-Docker-Images/ascendbase-infer/ubuntu18.04-x64
+   cd /home/HwHiAiUser/Ascend-Docker-Images/ascendbase-infer/ubuntu18.04-x64   
  b.请在当前目录准备以下文件。    
    - 1.Python-3.7.5.tgz
    获取方式：wget https://www.python.org/ftp/python/3.7.5/Python-3.7.5.tgz   
    - 2.sources.list
-   获取方式：cp /etc/apt/sources.list ./ 并且将sources.list中的https改为http(文档上方给出)    
+   获取方式：cp /etc/apt/sources.list ./ 并且将sources.list中的https改为http(可以使用给出的)    
    - 3.Ascend-cann-toolkit_20.2.alpha001_linux-x86_64.run  
    [获取方式](https://ascend.huawei.com/zh/#/software/cann/community)：历史版本中的3.2.0.alpha001，将开发套件包上传到当前目录      
    - 4.Ascend-cann-nnrt_20.2.alpha001_linux-x86_64.run
