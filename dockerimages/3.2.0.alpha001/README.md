@@ -16,7 +16,7 @@ apt-get install docker.io
    sudo systemctl restart docker     
 （4）切换或者退出当前账户再从新登入
 
-  su root             切换到root用户
+  su root             切换到root用户    
   su ${USER}          再切换到原来的应用用户以上配置才生效    
 
 2.容器OS镜像可从Docker Hub拉取。     
@@ -27,10 +27,10 @@ apt-get install docker.io
  ### 操作步骤   
 1.以root用户登录服务器。
 
-2.将toolbox软件包提供的Dockerfile文件所在目录拷贝到服务器任意路径下（以“/home/HwHiAiUser/”为例）。
+2.将toolbox软件包提供的Dockerfile文件所在目录拷贝到服务器任意路径下（以“/home/HwHiAiUser/”为例）。    
 cp -r /usr/local/Ascend/toolbox/latest/Ascend-Docker-Images /home/HwHiAiUser/
 
-3.构建镜像ascendbase-infer。
+3.构建镜像ascendbase-infer。    
  a.进入Dockerfile所在路径。   
    cd /home/HwHiAiUser/Ascend-Docker-Images/ascendbase-infer/ubuntu18.04-x64
  b.请在当前目录准备以下文件。    
@@ -39,9 +39,9 @@ cp -r /usr/local/Ascend/toolbox/latest/Ascend-Docker-Images /home/HwHiAiUser/
    - 2.sources.list
    获取方式：cp /etc/apt/sources.list ./ 并且将sources.list中的https改为http(文档上方给出)    
    - 3.Ascend-cann-toolkit_20.2.alpha001_linux-x86_64.run  
-   获取方式：将开发套件包上传到当前目录      
+   [获取方式](https://ascend.huawei.com/zh/#/software/cann/community)：历史版本中的3.2.0.alpha001，将开发套件包上传到当前目录      
    - 4.Ascend-cann-nnrt_20.2.alpha001_linux-x86_64.run
-   获取方式：将nnrt包上传到当前目录      
+   [获取方式](https://ascend.huawei.com/zh/#/software/cann/community)：历史版本中的3.2.0.alpha001，将nnrt包上传到当前目录      
    - 5.当前目录自带的Dockerfile修改为我们给出的Dockerfile。   
  
  c.在当前目录执行以下命令构建镜像ascendbase-infer。
