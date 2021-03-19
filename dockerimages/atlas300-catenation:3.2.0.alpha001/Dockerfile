@@ -45,7 +45,6 @@ RUN set -ex && echo 'Mind@123' | sudo -S  sudo ln -s /usr/local/python3.7.5/bin/
     && /bin/bash -c "source ${HOME}/.bashrc" \
     && /usr/local/python3.7.5/bin/pip3.7.5 install attrs psutil decorator numpy protobuf==3.11.3 scipy sympy cffi grpcio grpcio-tools requests --user -i https://mirrors.huaweicloud.com/repository/pypi/simple
 WORKDIR /home/HwHiAiUser/
-RUN whoami
 ENV LD_LIBRARY_PATH /usr/local/python3.7.5/lib:$LD_LIBRARY_PATH
 ENV PATH /usr/local/python3.7.5/bin:$PATH
 ENV USER=HwHiAiUser
