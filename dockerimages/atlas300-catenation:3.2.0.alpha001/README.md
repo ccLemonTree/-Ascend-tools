@@ -73,16 +73,14 @@ docker run -it f259a137e3e0 /bin/bash
    - 2.[ **presenteragent_install** ](https://gitee.com/ascend/samples/tree/master/cplusplus/environment/presenteragent_install)   
    - 3.[ **atlasutil_install** ](https://gitee.com/ascend/samples/tree/master/cplusplus/environment/atlasutil_install)   
    - 4. **opencv_python**     
-      1.  安装pip3  
+     1.安装pip3  
     **sudo apt-get install python3-pip**      
-      2.  安装pillow 的依赖    
-    **sudo apt-get install libtiff5-dev libjpeg8-dev zlib1g-dev libfreetype6-dev liblcms2-dev libwebp-dev tcl8.6-dev tk8.6-dev python-tk**
-
-      3.  安装python库  
+     2.安装pillow 的依赖    
+    **sudo apt-get install libtiff5-dev libjpeg8-dev zlib1g-dev libfreetype6-dev liblcms2-dev libwebp-dev tcl8.6-dev tk8.6-dev python-tk**   
+     3.安装python库  
      **python3.6 -m pip install --upgrade pip --user -i https://mirrors.huaweicloud.com/repository/pypi/simple**   
-     **python3.6 -m pip install Cython numpy pillow tornado==5.1.0 protobuf --user -i https://mirrors.huaweicloud.com/repository/pypi/simple**   
-
-      4.  安装python3-opencv  
+     **python3.6 -m pip install Cython numpy pillow tornado==5.1.0 protobuf --user -i https://mirrors.huaweicloud.com/repository/pypi/simple**      
+     4.安装python3-opencv  
     **sudo apt-get install python3-opencv**     
    - 5. **PyAv**    
      1.安装依赖   
