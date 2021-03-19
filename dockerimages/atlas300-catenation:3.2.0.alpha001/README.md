@@ -69,10 +69,10 @@ cp -r /usr/local/Ascend/toolbox/latest/Ascend-Docker-Images /home/HwHiAiUser/
 docker run -it f259a137e3e0 /bin/bash  
 ![输入图片说明](https://images.gitee.com/uploads/images/2021/0318/144632_1e076603_7985487.png "屏幕截图.png")    
 进入容器后我们就需要开始安装第三方库
-   - 1.[opencv_cplusplus](https://gitee.com/ascend/samples/blob/master/cplusplus/environment/opencv_install/README_300_CN.md)   
-   - 2.[presenteragent_install](https://gitee.com/ascend/samples/blob/master/cplusplus/environment/presenteragent_install/README_300_CN.md)   
-   - 3.[atlasutil_install](https://gitee.com/ascend/samples/blob/master/cplusplus/environment/atlasutil_install/README_300_CN.md)   
-   - 4.opencv_python    
+   - 1.[ **opencv_cplusplus** ](https://gitee.com/ascend/samples/tree/master/cplusplus/environment/opencv_install)   
+   - 2.[ **presenteragent_install** ](https://gitee.com/ascend/samples/tree/master/cplusplus/environment/presenteragent_install)   
+   - 3.[ **atlasutil_install** ](https://gitee.com/ascend/samples/tree/master/cplusplus/environment/atlasutil_install)   
+   - 4. **opencv_python**     
       1.  安装pip3  
     **sudo apt-get install python3-pip**      
       2.  安装pillow 的依赖    
@@ -84,7 +84,7 @@ docker run -it f259a137e3e0 /bin/bash
 
       4.  安装python3-opencv  
     **sudo apt-get install python3-opencv**     
-   - 5.PyAv   
+   - 5. **PyAv**    
      1.安装依赖   
       **sudo apt install libavdevice-dev libavfilter-dev**    
      2.进入PyAV      
