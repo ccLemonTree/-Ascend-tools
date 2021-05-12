@@ -297,7 +297,7 @@ Result ModelProcess::CreateOutput(std::string outSize)
                 WARN_LOG("can't get output size and no output size is specified, malloc 1 byte");
                 buffer_size = 1;
             } else {
-                INFO_LOG("can't get output size and output size is sepcified: %zu", atoi(v_outSize[i].c_str()));
+                INFO_LOG("can't get output size and output size is sepcified: %s", v_outSize[i].c_str());
                 buffer_size = atoi(v_outSize[i].c_str());
             }
         }
