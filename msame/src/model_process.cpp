@@ -48,33 +48,14 @@ ModelProcess::~ModelProcess()
     DestroyOutput();
 }
 
-Result ModelProcess::LoadModelFromFileWithMem(const string& modelPath)
+Result ModelProcess::LoadModelFromFile(const string& modelPath)
 {
     if (loadFlag_) {
         ERROR_LOG("has already loaded a model");
         return FAILED;
     }
 
-    aclError ret = aclmdlQuerySize(modelPath.c_str(), &modelMemSize_, &modelWeightSize_);
-    if (ret != ACL_ERROR_NONE) {
-        ERROR_LOG("query model failed, model file is %s", modelPath.c_str());
-        return FAILED;
-    }
-
-    ret = aclrtMalloc(&modelMemPtr_, modelMemSize_, ACL_MEM_MALLOC_NORMAL_ONLY);
-    if (ret != ACL_ERROR_NONE) {
-        ERROR_LOG("malloc buffer for mem failed, require size is %zu", modelMemSize_);
-        return FAILED;
-    }
-
-    ret = aclrtMalloc(&modelWeightPtr_, modelWeightSize_, ACL_MEM_MALLOC_NORMAL_ONLY);
-    if (ret != ACL_ERROR_NONE) {
-        ERROR_LOG("malloc buffer for weight failed, require size is %zu", modelWeightSize_);
-        return FAILED;
-    }
-
-    ret = aclmdlLoadFromFileWithMem(modelPath.c_str(), &modelId_, modelMemPtr_,
-        modelMemSize_, modelWeightPtr_, modelWeightSize_);
+    aclError ret = aclmdlLoadFromFile(modelPath.c_str(), &modelId_);
     if (ret != ACL_ERROR_NONE) {
         ERROR_LOG("load model from file failed, model file is %s", modelPath.c_str());
         return FAILED;
@@ -290,7 +271,7 @@ void ModelProcess::DestroyInput()
     input_ = nullptr;
 }
 
-Result ModelProcess::CreateOutput()
+Result ModelProcess::CreateOutput(std::string outSize)
 {
     if (modelDesc_ == nullptr) {
         ERROR_LOG("no model description, create ouput failed");
@@ -304,8 +285,22 @@ Result ModelProcess::CreateOutput()
     }
 
     size_t outputSize = aclmdlGetNumOutputs(modelDesc_);
+
+    std::vector <std::string> v_outSize;
+    Utils::SplitString(outSize, v_outSize, ',');
+
     for (size_t i = 0; i < outputSize; ++i) {
         size_t buffer_size = aclmdlGetOutputSizeByIndex(modelDesc_, i);
+
+        if (buffer_size == 0) {
+            if (outSize == "") {
+                WARN_LOG("can't get output size and no output size is specified, malloc 1 byte");
+                buffer_size = 1;
+            } else {
+                INFO_LOG("can't get output size and output size is sepcified: %zu", atoi(v_outSize[i].c_str()));
+                buffer_size = atoi(v_outSize[i].c_str());
+            }
+        }
 
         void* outputBuffer = nullptr;
         aclError ret = aclrtMalloc(&outputBuffer, buffer_size, ACL_MEM_MALLOC_NORMAL_ONLY);

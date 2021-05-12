@@ -40,7 +40,7 @@ public:
     * @param [in] modelPath: model path
     * @return result
     */
-    Result LoadModelFromFileWithMem(const std::string& modelPath);
+    Result LoadModelFromFile(const std::string& modelPath);
 
     /**
     * @brief unload model
@@ -86,7 +86,7 @@ public:
     * @brief create output buffer
     * @return result
     */
-    Result CreateOutput();
+    Result CreateOutput(std::string outSize);
 
     /**
     * @brief destroy output resource

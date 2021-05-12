@@ -23,6 +23,7 @@ bool f_isTXT = false;
 bool g_isDevice = false;
 int loop = 1;
 int32_t device = 0;
+string outSize = "";
 bool is_profi = false;
 bool is_dump = false;
 bool is_debug = false;
@@ -32,7 +33,7 @@ string check = "";
 
 void InitAndCheckParams(int argc, char* argv[], map<char, string>& params, vector<string>& inputs)
 {
-    const char* optstring = "m::i::o::f::hd::p::l::y::e::g::";
+    const char* optstring = "m::i::o::f::h::d::p::l::y::e::g::s";
     int c, deb, index;
     struct option opts[] = { { "model", required_argument, NULL, 'm' },
         { "input", required_argument, NULL, 'i' },
@@ -45,6 +46,7 @@ void InitAndCheckParams(int argc, char* argv[], map<char, string>& params, vecto
         { "dymBatch", required_argument, NULL, 'y' },
         { "device", required_argument, NULL, 'e' },
         { "debug", required_argument, NULL, 'g' },
+        { "outSize", required_argument, NULL, 's' },
         { 0, 0, 0, 0 } };
     while ((c = getopt_long(argc, argv, optstring, opts, &index)) != -1) {
         switch (c) {
@@ -104,6 +106,9 @@ void InitAndCheckParams(int argc, char* argv[], map<char, string>& params, vecto
             break;
         case 'g':
             params['g'] = optarg;
+            break;
+        case 's':
+            params['s'] = optarg;
             break;
         case 1:
             Utils::printHelpLetter();

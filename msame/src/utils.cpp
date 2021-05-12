@@ -192,6 +192,7 @@ void Utils::printHelpLetter()
     cout << "  --input	Input data path(only accept binary data file) 	If there are several file, please seprate by ','" << endl;
     cout << "  --output	Output path(User needs to have permission to create directories)" << endl;
     cout << "  --outfmt	Output file format (TXT or BIN)" << endl;
+    cout << "  --outSize    Specified output size when dynamic shape" << endl;
     cout << "  --loop 	loop time(must in 1 to 100)" << endl;
     cout << "  --dump	Enable dump (true or false)(Do not support now)" << endl;
     cout << "  --profiler	Enable profiler (true or false)" << endl;
