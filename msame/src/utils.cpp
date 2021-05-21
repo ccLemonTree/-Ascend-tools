@@ -28,7 +28,6 @@ void* Utils::ReadBinFile(std::string fileName, uint32_t& fileSize)
 {
     std::ifstream binFile(fileName, std::ifstream::binary);
     if (binFile.is_open() == false) {
-        cout<<"qwe"<<endl;
         ERROR_LOG("open file %s failed", fileName.c_str());
         return nullptr;
     }
@@ -186,8 +185,7 @@ void Utils::printHelpLetter()
     cout << endl;
     cout << "Usage:" << endl;
     cout << "generate offline model inference output file example:" << endl;
-    cout << "./msame --model /home/HwHiAiUser/ljj/colorization.om --input /home/HwHiAiUser/ljj/colorization_input.bin --output /home/HwHiAiUser/ljj/AMEXEC/out/output1 --outfmt TXT --loop 2" << endl
-         << endl;
+    cout << "./msame --model /home/HwHiAiUser/ljj/colorization.om --input /home/HwHiAiUser/ljj/colorization_input.bin --output /home/HwHiAiUser/ljj/AMEXEC/out/output1 --outfmt TXT --loop 2" << endl << endl;
 
     cout << "arguments explain:" << endl;
     cout << "  --model       Model file path" << endl;
@@ -199,9 +197,7 @@ void Utils::printHelpLetter()
     cout << "  --profiler	Enable profiler (true or false)" << endl;
     cout << "  --device      Designated the device ID(must in 0 to 255)" << endl;
     cout << "  --debug       Debug switch,print model information (true or false)" << endl;
-    cout << "  --dymBatch 	dynamic batch (Do not support now)" << endl
-         << endl
-         << endl;
+    cout << "  --dymDims 	dynamic dims (example: 1,3,512,512)" << endl << endl << endl;
 }
 
 
@@ -301,4 +297,13 @@ int Utils::ScanFiles(std::vector<std::string> &fileList, std::string inputDirect
         printf("[ERROR] No file in the directory[%s]", str);
     }
     return fileList.size();
+}
+
+int Utils::SplitStringSimple(string str, vector<string> &out, char split)
+{
+    istringstream block(str);
+    string cell;
+    while (getline(block, cell, split)) {
+        out.push_back(cell);
+    }
 }

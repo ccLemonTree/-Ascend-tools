@@ -26,7 +26,9 @@ extern int32_t device;
 extern bool is_debug;
 extern bool is_profi;
 extern bool is_dump;
-
+extern size_t dymIndex;
+extern size_t dymGearCount;
+extern bool is_dymDims;
 SampleProcess::SampleProcess()
     : deviceId_(0)
     , context_(nullptr)
@@ -96,7 +98,7 @@ Result SampleProcess::InitResource()
 }
 
 Result SampleProcess::Process(map<char, string>& params, vector<string>& input_files)
-{
+{   
     // model init
     ModelProcess processModel;
     const std::string& omModelPath = params['m'];
@@ -111,7 +113,7 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
     struct timeval begin;
     struct timeval end;
     double inference_time[loop];
-    Result ret = processModel.LoadModelFromFileWithMem(omModelPath);
+    Result ret = processModel.LoadModelFromFile(omModelPath);
     if (ret != SUCCESS) {
         ERROR_LOG("load model from file failed");
         return FAILED;
@@ -122,6 +124,46 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
         ERROR_LOG("create model description failed");
         return FAILED;
     }
+
+    ret = processModel.GetDynamicGearCount(dymGearCount);
+    if (ret != SUCCESS) {
+        ERROR_LOG("create model description failed");
+        return FAILED;
+    }
+
+    vector<string> dymDims;
+    if (params.count('h')) {
+        
+        aclmdlIODims *dims = new aclmdlIODims[dymGearCount];
+        Utils::SplitStringSimple(params['h'], dymDims, ',');
+
+        if (dymGearCount <= 0){
+            ERROR_LOG("the dynamic_dims parameter is not specified for model conversion");
+            return FAILED;    
+        }else{
+            is_dymDims = true;
+        }    
+
+        ret = processModel.CheckDynamicDims(dymDims, dymGearCount, dims);
+        if (ret != SUCCESS) {
+            ERROR_LOG("check dynamic dims failed,please set correct dymDims paramenter");
+            return FAILED;
+        }
+
+    }else{
+        if (dymGearCount > 0){
+            ERROR_LOG("model has dynamic_dims, please add dymDims parameter");
+            return FAILED;
+        }
+    }
+        
+    if (is_dymDims){
+        ret = processModel.GetDynamicIndex(dymIndex);
+        if (ret != SUCCESS) {
+            ERROR_LOG("get dynamic dims index failed");
+            return FAILED;
+        }
+    }  
 
     if (is_debug) {
         ret = processModel.PrintDesc();
@@ -158,9 +200,11 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
         int fileNums = 0;
         float first_time = 0.0;
         float total_time = 0.0;
-        for (int i=0; i < fileName_vec.size(); ++i)
+        size_t inputCount = 0;
+        for (size_t i=0; i < fileName_vec.size(); ++i)
         {
             vector<void*> picDevBuffer(input_files.size(), nullptr);
+            inputCount = 0;
             for (size_t index = 0; index < input_files.size(); ++index) {
                 INFO_LOG("start to process file:%s/%s", input_files[index].c_str(), fileName_vec[i].c_str());
                 // model process
@@ -171,9 +215,31 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
                     return FAILED;
                 }
 
+                if (is_dymDims && (dymIndex == inputCount)){                   
+                    ret = processModel.CreateDymInput(dymIndex);    
+                    if (ret != SUCCESS) {
+                        ERROR_LOG("model create dynamic input failed");
+                        return FAILED;
+                    }
+                }
+                inputCount += 1;
                 ret = processModel.CreateInput(picDevBuffer[index], devBufferSize);
                 if (ret != SUCCESS) {
                     ERROR_LOG("model create input failed");
+                    return FAILED;
+                }
+                if (is_dymDims && (dymIndex == inputCount) && (dymIndex = input_files.size())){ 
+                    ret = processModel.CreateDymInput(dymIndex);
+                    if (ret != SUCCESS) {
+                        ERROR_LOG("model create dynamic input failed");
+                        return FAILED;
+                    }
+                }
+            }
+            if (is_dymDims && i == 0){
+                ret = processModel.SetDynamicDims(dymDims);
+                if (ret != SUCCESS) {
+                    ERROR_LOG("set dynamic failed");
                     return FAILED;
                 }
             }
@@ -221,6 +287,7 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
         } 
         else if(input_files[0].find(".bin") != string::npos) {
             vector<void*> picDevBuffer(input_files.size(), nullptr);
+            size_t inputCount = 0;
             for (size_t index = 0; index < input_files.size(); ++index) {
                 INFO_LOG("start to process file:%s", input_files[index].c_str());
                 // model process
@@ -230,15 +297,35 @@ Result SampleProcess::Process(map<char, string>& params, vector<string>& input_f
                     ERROR_LOG("get pic device buffer failed,index is %zu", index);
                     return FAILED;
                 }
-
+                if (is_dymDims && (dymIndex == inputCount)){                   
+                    ret = processModel.CreateDymInput(dymIndex);    
+                    if (ret != SUCCESS) {
+                        ERROR_LOG("model create dynamic input failed");
+                        return FAILED;
+                    }
+                }
+                inputCount += 1;
                 ret = processModel.CreateInput(picDevBuffer[index], devBufferSize);
                 if (ret != SUCCESS) {
                     ERROR_LOG("model create input failed");
                     return FAILED;
                 }
+                if (is_dymDims && (dymIndex == inputCount) && (dymIndex = input_files.size())){ 
+                    ret = processModel.CreateDymInput(dymIndex);
+                    if (ret != SUCCESS) {
+                        ERROR_LOG("model create dynamic input failed");
+                        return FAILED;
+                    }
+                }
+            }
+        } 
+        if (is_dymDims){       
+            ret = processModel.SetDynamicDims(dymDims);
+            if (ret != SUCCESS) {
+                ERROR_LOG("set dynamic failed");
+                return FAILED;
             }
         }
-
         // loop end
         for (size_t t = 0; t < loop; ++t) {
             gettimeofday(&begin, NULL);
