@@ -21,7 +21,7 @@
 <tr><td>1.0.8.alpha</td>
 <td>3.1.0.alpha00<br/>Note: The 20.1.alpha001 version number is deprecated.</td>
 </tr>
-<tr><td>1.0.7.alpha</td><td>20.0.0</td></tr>
+<tr><td>1.0.7.alpha</td><td>3.0.0<br/>Note: The 20.0.0 version number is deprecated.</td></tr>
 </table>
 
 
