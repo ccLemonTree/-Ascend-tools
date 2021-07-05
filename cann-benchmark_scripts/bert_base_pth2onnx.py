@@ -1,0 +1,55 @@
+import numpy as np
+import argparse
+import torch
+import random
+import os
+import modeling
+
+def make_train_dummy_input():
+    org_input_ids = torch.ones(1, 512).long()
+    org_token_type_ids = torch.ones(1, 512).long()
+    org_input_mask = torch.ones(1, 512).long()
+    return (org_input_ids, org_token_type_ids, org_input_mask)
+
+if __name__ == '__main__':   
+    parser = argparse.ArgumentParser()
+    ## Required parameters
+    parser.add_argument("--init_checkpoint",
+                        default=None,
+                        type=str,
+                        required=True,
+                        help="The checkpoint file from pretraining")   
+    parser.add_argument("--config_file",
+                        default=None,
+                        type=str,
+                        required=True,
+                        help="The BERT model config")
+    parser.add_argument('--fp16',
+                        action='store_true',
+                        help="use mixed-precision")
+    args = parser.parse_args()
+    MODEL_ONNX_PATH = "./bert_base_batch_1.onnx"
+    OPERATOR_EXPORT_TYPE = torch._C._onnx.OperatorExportTypes.ONNX
+    config = modeling.BertConfig.from_json_file(args.config_file)
+    # Padding for divisibility by 8
+    if config.vocab_size % 8 != 0:
+        config.vocab_size += 8 - (config.vocab_size % 8)
+
+    model = modeling.BertForQuestionAnswering(config)
+    model.load_state_dict(torch.load(args.init_checkpoint, map_location='cpu')["model"])
+    model.to("cpu")
+    if args.fp16:
+        model.half()
+    
+    model.eval()
+    org_dummy_input = make_train_dummy_input()
+    output = torch.onnx.export(model,
+                               org_dummy_input,
+                               MODEL_ONNX_PATH,
+                               verbose=True,
+                               operator_export_type=OPERATOR_EXPORT_TYPE,
+                               input_names=['input_ids', 'token_type_ids', 'attention_mask'],
+                               output_names=['output'],
+                               opset_version=11
+                               )
+    print("Export of torch_model.onnx complete!")
