@@ -47,7 +47,6 @@ def preprocess(src_path, save_path):
         img = np.array(input_tensor).astype(np.float32)
         print(input_tensor)
         img.tofile(os.path.join(save_path, file.split('.')[0] + ".bin"))
-        print(''.format(1))
 
 
 if __name__ == '__main__':

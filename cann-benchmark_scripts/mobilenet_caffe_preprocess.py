@@ -68,6 +68,6 @@ if __name__ == "__main__":
                 or image_cur.endswith(".jpg")):
             continue
         image_num += 1
-        print("start to process image {}....=={}".format(image_cur, img_num))
+        print("start to process image {}....=={}".format(image_cur, image_num))
         path_image = os.path.join(image_folder_path, image_cur)
         preprocess_mobilenet(path_image, data_folder_path, data_precision)

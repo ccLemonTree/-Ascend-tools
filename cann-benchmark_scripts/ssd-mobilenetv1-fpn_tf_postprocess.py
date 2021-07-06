@@ -87,9 +87,9 @@ def get_resultpath(data_info_path, result_path,
 
 
 if __name__ == '__main__':
-    '''
+    """
     :param data_info_path: path of benchmark data.info
-    :param result_path: path of benchmark generate result，usually is ./result/dumpOutput/
+    :param result_path: path of benchmark generate result, usually is ./result/dumpOutput/
     :param save_path: path of save geberate reseult bin
     :param coco_name_path: path of coco.name
     :param imagenet_pic_path: imaegs path of coco dataset
@@ -100,7 +100,7 @@ if __name__ == '__main__':
         /home/Benchmark_autotest/dataset/script/SSD/pre_txt.txt
         /home/Benchmark_autotest/dataset/script/images/coco.names
         /root/dataset/coco2014/val2014
-    '''
+    """
     if len(sys.argv) < 5:
         raise Exception("usage: python3 xxx.py [src_path] [save_path] "
                         "[coco_name_path] [imagenet_pic_path]")

@@ -125,13 +125,13 @@ def _decode_batch_input_fn(num_decode_batches, sorted_inputs, vocabulary,
 
 
 if __name__ == '__main__':
-    '''
+    """
     vocabularypath dict path './vocab.translate_ende_wmt32k.32768.subwords'
     filename waited translate file path './test_data/newstest2014.en'
     savepath output bin file path './input_bin_sort'
     python3 ./preprocess_transform.py ./vocab.translate_ende_wmt32k.32768.subwords
            ./newstest2014.en ./input_bin_sort
-    '''
+    """
     if len(sys.argv) < 4:
         raise Exception("usage: python3 xxx.py [vocabularypath] "
                         "[src_path] [save_path]")

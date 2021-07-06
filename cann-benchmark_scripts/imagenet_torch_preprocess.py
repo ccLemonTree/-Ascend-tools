@@ -60,6 +60,9 @@ def center_crop(img, output_size):
 
 
 def resize(img, size, interpolation=Image.BILINEAR):
+    """
+    resize image
+    """
     if isinstance(size, int):
         width, height = img.size
         if (width <= height and width == size) or (height <= width and height == size):
@@ -115,6 +118,7 @@ def preprocess(mode_type, src_path, save_path):
     thread_pool.close()
     thread_pool.join()
     print("in thread, except will not report! please ensure bin files generated.")
+    print("save path : {}".format(save_path))
 
 
 if __name__ == '__main__':

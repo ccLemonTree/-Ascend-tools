@@ -21,10 +21,10 @@ import codecs
 import glob
 import numpy as np
 
-'''
+"""
 The script transfer all the npy file in the bin_dir into one target_file,
 according to the vocab of vocab.translate_ende_wmt32k.32768.subwords
-'''
+"""
 
 bin_dir = sys.argv[1]  # benchmark output bin file path: ./result/dumpOutput/
 vocab_file = sys.argv[2]  # dict path: ./vocab.translate_ende_wmt32k.32768.subwords

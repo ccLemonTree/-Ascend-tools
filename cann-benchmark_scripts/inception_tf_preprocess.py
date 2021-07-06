@@ -15,21 +15,21 @@
     Typical usage example:
 """
 
-# 1、convert model with aipp config below
-# 2、preprocess images with this script 
+# 1 convert model with aipp config below
+# 2 preprocess images with this script
 #
 # AIPP config
 # aipp_op {
 #       aipp_mode: static
 #       input_format: RGB888_U8
-#       mean_chn_0 : 128
-#       mean_chn_1 : 128
-#       mean_chn_2 ：128
-#       var_reci_chn_0 : 0.00301
-#       var_reci_chn_0 : 0.00301
-#       var_reci_chn_0 : 0.00301
-#       src_image_size_w : 299
-#       src_image_size_h : 299
+#       mean_chn_0: 128
+#       mean_chn_1: 128
+#       mean_chn_2: 128
+#       var_reci_chn_0: 0.00301
+#       var_reci_chn_0: 0.00301
+#       var_reci_chn_0: 0.00301
+#       src_image_size_w: 299
+#       src_image_size_h: 299
 # }
 # 
 

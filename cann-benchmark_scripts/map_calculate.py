@@ -20,7 +20,7 @@ import os
 import sys
 import argparse
 from collections import defaultdict
-'''
+"""
     0,0 ------> x (width)
      |
      |  (Left,Top)
@@ -30,7 +30,7 @@ from collections import defaultdict
      y      |_________|
   (height)            *
                 (Right,Bottom)
-'''
+"""
 
 
 MINOVERLAP = 0.5  # default value (defined in the PASCAL VOC2012 challenge)
@@ -75,7 +75,7 @@ def voc_ap(recall, precision):
     precision.append(0.0)  # insert 0.0 at end of list
     m_precision = precision[:]
     """
-     This part makes the precision monotonically decreasing
+    This part makes the precision monotonically decreasing
         (goes from the end to the beginning)
         matlab: for i=numel(m_precision)-1:-1:1
                     m_precision(i)=max(m_precision(i),m_precision(i+1));
@@ -139,8 +139,9 @@ def check_args(args):
     return args
 
 
-def parse_line(lines_list, bounding_boxes, counter_per_class, already_seen_classes):
+def parse_line(txt_file, lines_list, bounding_boxes, counter_per_class, already_seen_classes):
     """ parse line
+        :param txt_file:
         :param lines_list:
         :param bounding_boxes:
         :param counter_per_class:
@@ -191,7 +192,7 @@ def get_label_list(file_path):
         # create ground-truth dictionary
         bounding_boxes = []
         already_seen_classes = []
-        boxes, counter_per_class = parse_line(lines_list, bounding_boxes, counter_per_class,
+        boxes, counter_per_class = parse_line(txt_file, lines_list, bounding_boxes, counter_per_class,
                                               already_seen_classes)
         file_bbox[file_id] = boxes
     

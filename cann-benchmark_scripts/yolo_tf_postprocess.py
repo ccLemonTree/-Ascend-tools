@@ -72,7 +72,7 @@ def parse_line(line):
 def postprocessing(bbox: np.ndarray,
                    image_size,
                    side=416,
-                   threshold=0.3):
+                   threshold=0.3) -> tuple:
     """
     This function is postprocessing for YOLOv3 output.
 
