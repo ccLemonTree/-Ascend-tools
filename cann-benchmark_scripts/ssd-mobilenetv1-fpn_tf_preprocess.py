@@ -1,16 +1,19 @@
-# Copyright 2020 Huawei Technologies Co., Ltd
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 
 import os
 from PIL import Image
@@ -19,12 +22,18 @@ import numpy as np
 
 
 def load_image_into_numpy_array(image):
+    """
+    load image into numpy array
+    """
     im_width, im_height = image.size
     print(image.getdata().size)
     return np.array(image.getdata()).reshape((im_height, im_width, 3)).astype(np.uint0)
 
 
 def read_imame_and_to_numpy(file_path, data_dtype, size=None):
+    """
+    read image and load into numpy
+    """
     image = Image.open(file_path)
     image = image.convert("RGB")
     if size is not None:
@@ -37,6 +46,9 @@ def read_imame_and_to_numpy(file_path, data_dtype, size=None):
 
 
 def preprocess_image(src_path, save_path):
+    """
+    preprocess image
+    """
     files = os.listdir(src_path)
     if not os.path.exists(save_path):
         os.makedirs(save_path)

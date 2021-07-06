@@ -170,7 +170,8 @@ def parse_line(txt_file, lines_list, bounding_boxes, counter_per_class, already_
 def get_label_list(file_path):
     """ get label list via file paths
         :param file_path: label  file path
-        :return: file_bbox, classes, n_classes, counter_per_class
+        :return: ret
+                 map , include file_bbox, classes, n_classes, counter_per_class
     """
     files_list = glob.glob(file_path + '/*.txt')
     if len(files_list) == 0:
@@ -200,7 +201,12 @@ def get_label_list(file_path):
     # let's sort the classes alphabetically
     classes = sorted(classes)
     n_classes = len(classes)
-    return file_bbox, classes, n_classes, counter_per_class
+    ret = dict()
+    ret['file_bbox'] = file_bbox
+    ret['classes'] = classes
+    ret['n_classes'] = n_classes
+    ret['counter_per_class'] = counter_per_class
+    return ret
 
 
 def get_predict_list(file_path, gt_classes):
@@ -248,7 +254,8 @@ def calculate_PR(sum_AP, fp, tp, counter_per_class, class_name):
        @param tp
        @param counter_per_class
        @param class_name
-       @return sum_AP, text, prec, rec
+       @return ret
+                map, include sum_AP, text, prec, rec
     """
     cumsum = 0
     for idx, val in enumerate(fp):
@@ -269,7 +276,12 @@ def calculate_PR(sum_AP, fp, tp, counter_per_class, class_name):
     sum_AP += ap
     # class_name + " AP = {0:.2f}%".format(ap * 100)
     text = "{0:.2f}%".format(ap * 100) + " = " + class_name + " AP "
-    return sum_AP, text, prec, rec
+    ret = dict()
+    ret['sum_AP'] = sum_AP
+    ret['text'] = text
+    ret['prec'] = prec
+    ret['rec'] = rec
+    return ret
 
 
 def calculate_AP(output_file, gt_classes, labels, class_bbox, counter_per_class):
@@ -339,7 +351,11 @@ def calculate_AP(output_file, gt_classes, labels, class_bbox, counter_per_class)
                 # false positive
                 fp[idx] = 1
         # compute precision / recall
-        sum_AP, text, prec, rec = calculate_PR(sum_AP, fp, tp, counter_per_class, class_name)
+        ret = calculate_PR(sum_AP, fp, tp, counter_per_class, class_name)
+        sum_AP = ret['sum_AP']
+        text = ret['text']
+        prec = ret['prec']
+        rec = ret['rec']
         print(text)
         rounded_prec = ['%.2f' % elem for elem in prec]
         rounded_rec = ['%.2f' % elem for elem in rec]
@@ -363,7 +379,11 @@ if __name__ == '__main__':
     args = parser.parse_args()
     args = check_args(args)
 
-    gt_file_bbox, gt_classes, gt_n_classes, counter_per_class = get_label_list(args.label_path)
+    ret = get_label_list(args.label_path)
+    gt_file_bbox = ret['file_bbox']
+    gt_classes = ret['classes']
+    gt_n_classes = ret['n_classes']
+    counter_per_class = ret['counter_per_class']
     class_bbox = get_predict_list(args.npu_txt_path, gt_classes)
     calculate_AP(args.output_file, gt_classes, gt_file_bbox, class_bbox, counter_per_class)
 

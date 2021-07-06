@@ -27,6 +27,9 @@ LABEL_FILE = "HiAI_label.json"
 
 
 def gen_file_name(img_name):
+    """
+    generate file name
+    """
     full_name = img_name.split('/')[-1]
     index = full_name.rfind('.')
     return full_name[:index]
@@ -88,7 +91,7 @@ def load_statistical_predict_result(filepath):
         else:
             for ind, prob in enumerate(temp):
                 data_vec[ind] = np.float32(prob)
-    return data_vec, n_label, in_type, color
+    return data_vec, n_label
 
 
 def create_visualization_statistical_result(prediction_file_path,
@@ -149,6 +152,9 @@ def create_visualization_statistical_result(prediction_file_path,
 
 
 def check_args(args):
+    """
+       generate file name by image
+    """
     if not (os.path.exists(args.anno_file)):
         print("annotation file:{} does not exist.".format(args.anno_file))
         exit()
