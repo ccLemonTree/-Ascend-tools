@@ -1,16 +1,19 @@
-# Copyright 2020 Huawei Technologies Co., Ltd
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 
 import os
 import sys
@@ -42,6 +45,11 @@ model_config = {
 
 
 def center_crop(img, output_size):
+    """ image transform
+        :param img:
+        :param output_size:
+        :return: img
+    """
     if isinstance(output_size, int):
         output_size = (int(output_size), int(output_size))
     image_width, image_height = img.size
@@ -69,6 +77,12 @@ def resize(img, size, interpolation=Image.BILINEAR):
 
 
 def gen_input_bin(mode_type, file_batches, batch):
+    """ generate bin file
+        :param mode_type:
+        :param file_batches:
+        :param batch:
+        :return: None
+    """
     i = 0
     for file in file_batches[batch]:
         i = i + 1
@@ -87,6 +101,12 @@ def gen_input_bin(mode_type, file_batches, batch):
 
 
 def preprocess(mode_type, src_path, save_path):
+    """ imagenet preprocess
+        :param mode_type:
+        :param src_path:
+        :param save_path:
+        :return: None
+    """
     files = os.listdir(src_path)
     file_batches = [files[i:i + 500] for i in range(0, 50000, 500) if files[i:i + 500] != []]
     thread_pool = multiprocessing.Pool(len(file_batches))

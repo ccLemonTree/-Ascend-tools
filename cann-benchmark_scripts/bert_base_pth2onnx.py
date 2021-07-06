@@ -1,19 +1,42 @@
-import numpy as np
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
+
 import argparse
 import torch
-import random
-import os
 import modeling
 
+
 def make_train_dummy_input():
+    """
+    @description: make dummy input for training
+    @param
+    @return org_input_ids original input ids
+            org_token_type_ids  original token type ids
+            org_input_mask original input mask
+    """
     org_input_ids = torch.ones(1, 512).long()
     org_token_type_ids = torch.ones(1, 512).long()
     org_input_mask = torch.ones(1, 512).long()
-    return (org_input_ids, org_token_type_ids, org_input_mask)
+    return org_input_ids, org_token_type_ids, org_input_mask
+
 
 if __name__ == '__main__':   
     parser = argparse.ArgumentParser()
-    ## Required parameters
+    # Required parameters
     parser.add_argument("--init_checkpoint",
                         default=None,
                         type=str,

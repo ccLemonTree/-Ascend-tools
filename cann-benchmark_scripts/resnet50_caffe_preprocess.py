@@ -1,16 +1,19 @@
-# Copyright 2020 Huawei Technologies Co., Ltd
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 
 import numpy as np
 import os
@@ -19,6 +22,9 @@ import sys
 
 
 def center_crop(img, out_height, out_width):
+    """
+    image center crop process
+    """
     height, width, _ = img.shape
     left = int((width - out_width) / 2)
     right = int((width + out_width) / 2)
@@ -29,6 +35,9 @@ def center_crop(img, out_height, out_width):
 
 
 def resize_with_aspectratio(img, out_height, out_width, scale=87.5, inter_pol=cv2.INTER_LINEAR):
+    """
+    resize image with aspect ratio
+    """
     height, width, _ = img.shape
     new_height = int(100. * out_height / scale)
     new_width = int(100. * out_width / scale)
@@ -43,6 +52,9 @@ def resize_with_aspectratio(img, out_height, out_width, scale=87.5, inter_pol=cv
 
 
 def preprocess_resnet50(img, need_transpose=True, precision="fp16"):
+    """
+    resnet50 preprocess main function
+    """
     output_height = 224
     output_width = 224
     cv2_interpol = cv2.INTER_AREA
@@ -62,6 +74,9 @@ def preprocess_resnet50(img, need_transpose=True, precision="fp16"):
 
 
 def resnet50(input_path, output_path):
+    """
+    resnet50 model preprocess
+    """
     img = cv2.imread(input_path)
     h, w, _ = img.shape
     img_name = input_path.split('/')[-1]

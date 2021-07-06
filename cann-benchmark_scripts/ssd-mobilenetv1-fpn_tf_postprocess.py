@@ -1,24 +1,31 @@
-# Copyright 2020 Huawei Technologies Co., Ltd
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 
 import os
+import sys
+
 import numpy as np
 from PIL import Image
-import sys
 
 
 def get_class(coco_name_path):
+    """
+    get class name list
+    """
     classes_path = os.path.expanduser(coco_name_path)
     with open(classes_path) as file:
         class_names = file.readlines()
@@ -29,6 +36,9 @@ def get_class(coco_name_path):
 def get_resultpath(data_info_path, result_path,
                    save_path, coco_name_path,
                    imagenet_pic_path):
+    """
+    get result path
+    """
     name_list = []
 
     with open(data_info_path, 'r') as file:

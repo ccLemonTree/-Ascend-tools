@@ -1,17 +1,37 @@
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 import json
-import sys
 import os
 import argparse
 
 
 def get_all_index(lst, item):
+    """ get all of the index
+        @param lst
+        @param item
+        @return index list
+    """
     return [index for (index, value) in enumerate(lst) if value == item]
 
 
 def change_class(cls):
-    '''
+    """
      use '_' link the cls which space in between
-    '''
+    """
     if len(cls.split()) == 2:
         temp = cls.split()
         cls = temp[0] + '_' + temp[1]
@@ -19,12 +39,21 @@ def change_class(cls):
 
 
 def get_categroie_name(lst, item):
+    """ get category name
+        @param lst
+        @param item
+        @return categroie_name
+    """
     categroie_name = [dt.get('name') for dt in lst if item == dt.get('id')][0]
     categroie_name = change_class(categroie_name)
     return categroie_name
 
 
 def check_args(args):
+    """ check input arguments
+        @param args input arguments
+        @return args
+    """
     if not os.path.exists(args.json_file):
         print('-' * 55)
         print("The specified '{}' file does not exist".format(args.json_file))
@@ -37,6 +66,10 @@ def check_args(args):
 
 
 def main(args):
+    """ main process
+        @param args input arguments
+        @return none
+    """
     with open(args.json_file, 'r') as file:
         content = file.read()
     content = json.loads(content)
@@ -80,6 +113,7 @@ def main(args):
                 bboxs[idx][3] = bboxs[idx][1] + bboxs[idx][3]
                 f.write(' '.join(map(str, bboxs[idx])))
                 f.write('\n')
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Parse the coco dataset label')

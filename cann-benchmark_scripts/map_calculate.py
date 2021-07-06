@@ -1,26 +1,24 @@
-# Copyright 2020 Huawei Technologies Co., Ltd
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 
 import glob
-import json
 import os
-import shutil
-import operator
 import sys
 import argparse
-import math
-import numpy as np
 from collections import defaultdict
 '''
     0,0 ------> x (width)
@@ -127,6 +125,9 @@ def error(msg):
 
 
 def check_args(args):
+    """
+    check arguments
+    """
     if not (os.path.exists(args.label_path)):
         error("annotation file:{} does not exist.".format(args.label_path))
     
@@ -139,6 +140,13 @@ def check_args(args):
 
 
 def parse_line(lines_list, bounding_boxes, counter_per_class, already_seen_classes):
+    """ parse line
+        :param lines_list:
+        :param bounding_boxes:
+        :param counter_per_class:
+        :param already_seen_classes:
+        :return: bounding_boxes, counter_per_class
+    """
     for line in lines_list:
         try:
             class_name, left, top, right, bottom = line.split()
@@ -159,6 +167,10 @@ def parse_line(lines_list, bounding_boxes, counter_per_class, already_seen_class
 
 
 def get_label_list(file_path):
+    """ get label list via file paths
+        :param file_path: label  file path
+        :return: file_bbox, classes, n_classes, counter_per_class
+    """
     files_list = glob.glob(file_path + '/*.txt')
     if len(files_list) == 0:
         error("Error: No ground-truth files found!")
@@ -191,6 +203,11 @@ def get_label_list(file_path):
 
 
 def get_predict_list(file_path, gt_classes):
+    """ get predict list with file paths and class names
+        :param file_path: predict txt file path
+        :param gt_classes: class information
+        :return: class_bbox bbox of every class
+    """
     dr_files_list = glob.glob(file_path + '/*.txt')
     dr_files_list.sort()
     class_bbox = {}
@@ -223,6 +240,15 @@ def get_predict_list(file_path, gt_classes):
 
 
 def calculate_PR(sum_AP, fp, tp, counter_per_class, class_name):
+    """
+       @description: calculate PR
+       @param sum_AP
+       @param fp
+       @param tp
+       @param counter_per_class
+       @param class_name
+       @return sum_AP, text, prec, rec
+    """
     cumsum = 0
     for idx, val in enumerate(fp):
         fp[idx] += cumsum

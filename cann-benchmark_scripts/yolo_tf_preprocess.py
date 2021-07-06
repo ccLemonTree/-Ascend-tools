@@ -1,3 +1,19 @@
+"""
+    Copyright 2020 Huawei Technologies Co., Ltd
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    Typical usage example:
+"""
 import os
 import argparse
 from PIL import Image
@@ -5,6 +21,9 @@ import numpy as np
 
 
 def preprocess(src_info, save_path, side=416):
+    """
+    yolo tf preprocess
+    """
     in_files = []
 
     with open(src_info, 'r') as file:
@@ -38,11 +57,14 @@ def preprocess(src_info, save_path, side=416):
 
 
 def check_args(args):
+    """
+    check arguments
+    """
     if not os.path.exists(args.src_info):
-        print('-'*55)
+        print('-' * 55)
         print("The specified '{}' file does not exist".format(args.src_info))
         print('You can get the correct parameter information from -h')
-        print('-'*55)
+        print('-' * 55)
         exit()
     if not os.path.exists(args.save_path):
         os.makedirs(args.save_path)
@@ -52,7 +74,7 @@ def check_args(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Preprocessing of Yolo model')
     parser.add_argument('--src_info', default='./coco2014.info', type=str, help='The file records the pictures'
-                                                                              ' that need to be preprocessed')
+                                                                                ' that need to be preprocessed')
     parser.add_argument('--save_path', default='./input_bin', type=str, help='Output path, If not exist, create it')
     args = parser.parse_args()
     args = check_args(args)
