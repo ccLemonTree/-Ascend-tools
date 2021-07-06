@@ -19,7 +19,7 @@ import glob
 import os
 import sys
 import argparse
-from collections import defaultdict
+import collections
 """
     0,0 ------> x (width)
      |
@@ -178,7 +178,7 @@ def get_label_list(file_path):
         error("Error: No ground-truth files found!")
     files_list.sort()
     # dictionary with counter per class
-    counter_per_class = defaultdict(int)
+    counter_per_class = collections.defaultdict(int)
     file_bbox = {}
 
     for txt_file in files_list:
