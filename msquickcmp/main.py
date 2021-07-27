@@ -34,8 +34,8 @@ def _accuracy_compare_parser(parser):
                         help="<Optional> The CANN installation path")
     parser.add_argument("-o", "--out-path", dest="out_path", default="", help="<Optional> The output path")
     parser.add_argument("-s", "--input-shape", dest="input_shape", default="",
-                        help="<Optional> Shape of input shape. Separate multiple nodes with semicolons(;)."
-                             " E.g: input_name1:1,224,224,3;input_name2:3,300")
+                        help="<Optional> Shape of input shape.Separate multiple nodes with semicolons(;)."
+                             "E.g: input_name1:1,224,224,3;input_name2:3,300")
     parser.add_argument("--output-nodes", dest="output_nodes", default="",
                         help="<Optional> Output nodes designated by user. Separate multiple nodes with semicolons(;)."
                              " E.g: node_name1:0;node_name2:1;node_name3:0")
@@ -62,15 +62,15 @@ def main():
     parser = argparse.ArgumentParser()
     _accuracy_compare_parser(parser)
     args = parser.parse_args(sys.argv[1:])
-    utils.check_file_or_directory_path(os.path.realpath(args.out_path), True)
-    time_dir = time.strftime("%Y%m%d%H%M%S", time.localtime())
-    args.out_path = os.path.realpath(os.path.join(args.out_path, time_dir))
     args.model_path = os.path.realpath(args.model_path)
     args.offline_model_path = os.path.realpath(args.offline_model_path)
     args.cann_path = os.path.realpath(args.cann_path)
-    utils.check_file_or_directory_path(args.model_path)
-    utils.check_file_or_directory_path(args.offline_model_path)
     try:
+        utils.check_file_or_directory_path(os.path.realpath(args.out_path), True)
+        time_dir = time.strftime("%Y%m%d%H%M%S", time.localtime())
+        args.out_path = os.path.realpath(os.path.join(args.out_path, time_dir))
+        utils.check_file_or_directory_path(args.model_path)
+        utils.check_file_or_directory_path(args.offline_model_path)
         # generate dump data by the original model
         cpu_dump_data_path = _generate_cpu_data_model(args).generate_dump_data()
         # convert the om model to json
