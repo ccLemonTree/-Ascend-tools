@@ -23,12 +23,12 @@ fi
 
 #CPU型号，当前参考值Kunpeng-920
 cpu_info=$(LANG=C lscpu | awk -F: '/Model name/ {print $2}'|sed 's/^[ ]*//g')
-if(("$cpu_info"=="Kunpeng-920"));then
+#if(("$cpu_info"=="Kunpeng-920"));then
 echo -e "CPU型号为:\033[32m$cpu_info\033[0m"
-else
-echo -e "CPU型号为:\033[31m$cpu_info\033[0m"
-Perform_flag=1
-fi
+#else
+#echo -e "CPU型号为:\033[31m$cpu_info\033[0m"
+#Perform_flag=1
+#fi
 
 #CPU逻辑内核数量，当前参考值192
 cpu_core=$(cat /proc/cpuinfo | grep "processor" |wc -l)
@@ -55,7 +55,8 @@ fi
 #CPU最近15分钟平均负载，当前负载持续大于0.7*CPU逻辑核数就要开始调查防止恶化
 #当前参考值0.3*CPU逻辑核数
 load15=$(uptime | sed 's/,//g' | awk '{print $(NF)}')
-if [ $(echo "$load15 > 0.3*$cpu_core"|bc) = 1 ];then
+#if [ $(echo "$load15 > 0.3*$cpu_core"|bc) = 1 ];then
+if [ $(awk -v x=$load15 -v y=88 'BEGIN {printf"%d",x/y}') -ge 1 ];then
 echo -e "CPU最近15分钟平均负载为:\033[31m$load15\033[0m"
 Perform_flag=1
 else
@@ -67,18 +68,18 @@ mem_total=$(free -m | awk '/Mem/{print $2}')
 mem_free=$(free -m | awk '/Mem/{print $NF}')
 mem_leftpert=$(printf "%d" $((100*mem_free/mem_total)))
 #if [ $(echo "$mem_total < 1030000"|bc) = 1 ] && [ $(echo "$mem_leftpert < 80"|bc) = 1 ];then
-if [ $(awk -v x=$mem_total -v y=1030000 'BEGIN {printf"%d",x/y}') = 0 ] && [ $(awk -v x=$mem_leftpert -v y=80 'BEGIN {printf"%d",x/y}') = 0 ];then
+if [ $(awk -v x=$mem_total -v y=700000 'BEGIN {printf"%d",x/y}') = 0 ] && [ $(awk -v x=$mem_leftpert -v y=70 'BEGIN {printf"%d",x/y}') = 0 ];then
 echo -e "本机总内存容量为:\033[31m$mem_total\033[0m，剩余可用内存容量为:\033[31m$mem_free\033[0m"
 Perform_flag=1
 #elif [ $(echo "$mem_total < 1030000"|bc) = 1 ] && [ $(echo "$mem_leftpert >= 80"|bc) = 1 ];then
-elif [ $(awk -v x=$mem_total -v y=1030000 'BEGIN {printf"%d",x/y}' ) = 0 ] && [ $(awk -v x=$mem_leftpert -v y=80 'BEGIN {printf"%d",x/y}') = 1 ];then
+elif [ $(awk -v x=$mem_total -v y=700000 'BEGIN {printf"%d",x/y}' ) = 0 ] && [ $(awk -v x=$mem_leftpert -v y=70 'BEGIN {printf"%d",x/y}') = 1 ];then
 echo -e "本机总内存容量为:\033[31m$mem_total\033[0m，剩余可用内存容量为:\033[32m$mem_free\033[0m"
 Perform_flag=1
 #elif [ $(echo "$mem_total >= 1030000"|bc) = 1 ] && [ $(echo "$mem_leftpert >= 80"|bc) = 1 ];then
-elif [ $(awk -v x=$mem_total -v y=1030000 'BEGIN {printf"%d",x/y}') -ge 1 ] && [ $(awk -v x=$mem_leftpert -v y=80 'BEGIN {printf"%d",x/y}') = 1 ];then
+elif [ $(awk -v x=$mem_total -v y=700000 'BEGIN {printf"%d",x/y}') -ge 1 ] && [ $(awk -v x=$mem_leftpert -v y=70 'BEGIN {printf"%d",x/y}') = 1 ];then
 echo -e "本机总内存容量为:\033[32m$mem_total\033[0m，剩余可用内存容量为:\033[32m$mem_free\033[0m"
 #elif [ $(echo "$mem_total >= 1030000"|bc) = 1 ] && [ $(echo "$mem_leftpert < 80"|bc) = 1 ];then
-elif [ $(awk -v x=$mem_total -v y=1030000 'BEGIN {printf"%d",x/y}') -ge 1 ] && [ ：$(awk -v x=$mem_leftpert -v y=80 'BEGIN {printf"%d",x/y}') = 0 ];then
+elif [ $(awk -v x=$mem_total -v y=700000 'BEGIN {printf"%d",x/y}') -ge 1 ] && [ ：$(awk -v x=$mem_leftpert -v y=70 'BEGIN {printf"%d",x/y}') = 0 ];then
 echo -e "本机总内存容量为:\033[32m$mem_total\033[0m，剩余可用内存容量为:\033[31m$mem_free\033[0m"
 Perform_flag=1
 fi
