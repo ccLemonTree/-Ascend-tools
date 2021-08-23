@@ -120,7 +120,7 @@ echo -e "本机swap总容量:\033[32m$swap_total\033[0m，剩余swap容量:\033[
 Perform_flag=1
 fi
 
-#高速盘检查
+#高速盘检查（关键关键）
 disk_stand="nvme"
 lsblk_type=$(lsblk | grep "$disk_path" | awk '{print$6}')
 if [ "$lsblk_type" == "disk" ];then
