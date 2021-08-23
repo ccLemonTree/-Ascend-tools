@@ -1,16 +1,21 @@
-# research_tool
+Introduce
 
-#### 介绍
-EnvPerformCheck工具用于训练环境的硬件资源扫描，对环境上主要的规格参数（操作系统，CPU型号、使用统计、平均负载，内存容量，磁盘资源以及IO等）做了通用检查，并给出检查结果报告，对于异常参数项，会标红展示
+Envperformancecheck tool is used to scan the hardware resources of the training environment, make a general check on the main specifications and parameters of the environment (high speed disk,operating system, CPU model, usage statistics, average load, memory capacity, disk resources and device, etc.), and give the check result report. For abnormal parameter items, they are displayed in red.
 
-#### 文件结构
-1. EnvCheck.sh
+File structure
 
-#### 使用说明
-======运行方式：bash EnvCheck.sh /npu
+EnvCheck.sh
 
-======参数说明：/npu训练数据集归档目录，用于检查分区目录的大小，请根据实际目录修改，如果未指定默认为/npu
+Instructions
 
-#### 注意事项
-关于算力的检查需要获取产品发布的npusmi工具单独查询
+======Operation mode: bash envcheck.sh/npu
 
+======Parameter Description: / NPU training dataset archive directory, used to check the size of partition directory. If it is not specified, it is / NPU by default
+
+Matters needing attention
+
+For the check of computing power, you need to obtain the npusmi tool query of product release
+
+Supplement some requirements for relevant parameters obtained by npusmi tool:
+
+Device count no less than 8 Device health status should be 0 (normal) Device memory frequency no less than 1000 HZ Device HBM frequency no less than 1000 HZ RoCE network health status should be 0(RDFX_DETECT_OK) or 6(RDFX_DETECT_INIT) AICPU current frequency no less than 2000 AICPU num no less than 14 AICore frequency no less than 1000 HZ
