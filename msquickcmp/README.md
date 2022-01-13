@@ -3,8 +3,7 @@
 ### 功能介绍
 
 本文介绍一键式全流程精度比对（推理）工具，该工具适用于TensorFlow和ONNX模型，用户只需要输入原始模型，对应的离线模型和输入，就能出整网比对的结果，离线模型必须是通过ATC工具转换的om模型，输入bin文件需要符合模型的输入要求（支持模型多输入）。
-该工具使用约束场景说明，参考链接：https://support.huaweicloud.com/tg-cannApplicationDev330/atlasaccuracy_16_0011.html
-
+该工具使用约束场景说明，参考链接：https://support.huaweicloud.com/auxiliarydevtool-cann504alpha5infer/atlasaccuracy_16_0017.html
 ### 环境准备
 
 1. 已安装开发运行环境的昇腾AI推理设备
@@ -128,7 +127,7 @@ output-path/timestamp
 | -i，--input-path          | 模型的输入数据路径，默认根据模型的input随机生成，多个输入以逗号分隔，例如：/home/input\_0.bin，/home/input\_1.bin | 否    |
 | -c，--cann-path           | CANN包安装完后路径，默认为/usr/local/Ascend/ascend-toolkit/latest | 否    |
 | -o，--output-path         | 输出文件路径，默认为当前路径                           | 否    |
-| -s，--input_shape         | 模型输入的shape信息，默认为空，例如input_name1:1,224,224,3;input_name2:3,300,节点中间使用英文分号隔开。input_name必须是转换前的网络模型中的节点名称 | 否    |
+| -s，--input-shape         | 模型输入的shape信息，默认为空，例如input_name1:1,224,224,3;input_name2:3,300,节点中间使用英文分号隔开。input_name必须是转换前的网络模型中的节点名称 | 否    |
 | -d，--device              | 指定运行设备 [0,255]，可选参数，默认0                  | 否    |
 | --output-nodes           | 用户指定的输出节点。多个节点用英文分号（;）隔开。例如:node_name1:0;node_name2:1;node_name3:0 | 否    |
 | --output-size            | 指定模型的输出size，有几个输出，就设几个值。动态shape场景下，获取模型的输出size可能为0，用户需根据输入的shape预估一个较合适的值去申请内存。多个输出size用英文分号（,）隔开, 例如"10000,10000,10000"。 | 否    |

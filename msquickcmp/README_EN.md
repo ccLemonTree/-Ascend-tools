@@ -3,8 +3,7 @@
 ### Overview
 
 This readme describes the **main.py** tool, or One-Click Accuracy Analyzer, for inference scenarios. This tool enables one-click network-wide accuracy analysis of TensorFlow and ONNX models. You only need to prepare the original model, offline model equivalent, and model input file. Beware that the offline model must be an .om model converted using the Ascend Tensor Compiler (ATC) tool, and the .bin input file must meet the input requirements of the model (multi-input models are supported).  
-For details about the usage restrictions of the tool, visit https://support.huaweicloud.com/intl/en-us/tg-cannApplicationDev330/atlasaccuracy_16_0011.html.
-
+For details about the usage restrictions of the tool, visit https://support.huaweicloud.com/auxiliarydevtool-cann504alpha5infer/atlasaccuracy_16_0017.html.
 ### Environment Setup
 
 1. Set up an operating and development environment powered by Ascend AI Processors.
