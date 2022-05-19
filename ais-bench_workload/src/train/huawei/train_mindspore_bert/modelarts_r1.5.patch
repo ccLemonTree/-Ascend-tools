@@ -182,8 +182,8 @@ diff -Nur origin/src/model_utils/moxing_adapter.py code/src/model_utils/moxing_a
 +                    config.data_path = os.path.join(base_path, "train")
 +                if os.path.exists(os.path.join(base_path, "ms_bert_large.ckpt")):
 +                    config.load_checkpoint_path = os.path.join(base_path, "ms_bert_large.ckpt")
-+                if os.path.exists(os.path.join(base_path, "eval")):
-+                    config.eval_data_dir = os.path.join(base_path, "eval")
++                if os.path.exists(os.path.join(base_path, "val")):
++                    config.eval_data_dir = os.path.join(base_path, "val")
 + 
                  if pre_process:
                      pre_process()
