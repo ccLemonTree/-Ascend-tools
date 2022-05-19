@@ -46,8 +46,8 @@ diff -Nur origin/src/model_utils/moxing_adapter.py code/src/model_utils/moxing_a
 +                base_path = config.data_path
 +                if os.path.exists(os.path.join(base_path, "train")):
 +                    config.data_path = os.path.join(base_path, "train")
-+                if config.run_eval and os.path.exists(os.path.join(base_path, "eval")):
-+                    config.eval_dataset_path = os.path.join(os.path.join(base_path, "eval"))
++                if config.run_eval and os.path.exists(os.path.join(base_path, "val")):
++                    config.eval_dataset_path = os.path.join(os.path.join(base_path, "val"))
  
                  if pre_process:
                      pre_process()
