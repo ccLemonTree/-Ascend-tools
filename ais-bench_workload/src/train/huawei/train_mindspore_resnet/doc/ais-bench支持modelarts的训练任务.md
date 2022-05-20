@@ -74,12 +74,6 @@ https://support.huaweicloud.com/sdkreference-modelarts/modelarts_04_0004.html#mo
    ```
 
 5. 将modelarts相关域名映射添加到/etc/hosts中
-    示例：
-    ```BASH
-    58.48.42.19 obs.cn-central-221.ovaijisuan.com
-    58.48.42.193 modelarts.cn-central-221.ovaijisuan.com
-    58.48.42.198 swr.cn-central-221.ovaijisuan.com
-    ```
 
 ### 配置文件详解
 

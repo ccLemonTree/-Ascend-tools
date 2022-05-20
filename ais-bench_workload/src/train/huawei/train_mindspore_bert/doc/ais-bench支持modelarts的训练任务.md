@@ -70,12 +70,6 @@ https://support.huaweicloud.com/sdkreference-modelarts/modelarts_04_0004.html#mo
    ```
 
 5. 将modelarts相关域名映射添加到/etc/hosts中
-   示例：
-   ```BASH
-   58.48.42.19 obs.cn-central-221.ovaijisuan.com
-   58.48.42.193 modelarts.cn-central-221.ovaijisuan.com
-   58.48.42.198 swr.cn-central-221.ovaijisuan.com
-   ```
 ### 配置文件详解
 
 配置文件用于配置该次训练任务所需的信息，路径位于Ais-Benchmark-Stubs-x86_64/code/config/modelarts_config.py，填写指导如下：
