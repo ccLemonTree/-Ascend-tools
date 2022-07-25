@@ -18,7 +18,13 @@ get_git_info(){
     # set default branch
     [[ -z "$branch_args" ]] && { branch_args="r1.5"; }
 
-    if  [ "$branch_args" == "r1.5" ];then
+    if  [ "$branch_args" == "r1.4" ];then
+        branch="master"
+        patch_file_name="r1.4"
+        commitid="abc34438588942642e45e7cf1e516134952a2f86"
+        git_url="https://gitee.com/mindspore/models.git"
+        modelzoo_sub_dir="models/official/cv/deeplabv3"
+    elif [ "$branch_args" == "r1.5" ];then
         branch="master"
         patch_file_name="r1.5"
         commitid="abc34438588942642e45e7cf1e516134952a2f86"
