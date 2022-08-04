@@ -1,7 +1,7 @@
 import argparse
 import json
 import logging
-import os.path
+import os
 import re
 import shlex
 import ssl
@@ -16,7 +16,7 @@ import paho.mqtt.client as mqtt_client
 import yaml
 from edge_cbb.service.mqtt_proxy.config import init_client_tls_config
 
-run_log_format = f"[%s(asctime)s] [%(levelname)s] [%s(funcName)s] [%s(filename)s:(lineno)d] [%(message)s]"
+run_log_format = f"[%(asctime)s] [%(levelname)s] [%(funcName)s] [%(filename)s:%(lineno)d] [%(message)s]"
 logging.basicConfig(filemode="a", format=run_log_format, datefmt="%H:%M:%S", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ class Result:
         return self._result
 
     def __str__(self):
-        return f"result={self._result}; error_mgs={self._error_msg}"
+        return f"result={self._result}; error_mg={self._error_msg}"
 
     @property
     def data(self):
@@ -120,7 +120,7 @@ class YamlOperator:
 class MqttConfig:
     def __init__(self, **kwargs):
         self.host: str = kwargs.get("host", "127.0.0.1")
-        self.port: str = kwargs.get("port", 8886)
+        self.port: int = kwargs.get("port", 8886)
         self.keep_alive: int = kwargs.get("keep_alive", 60)
         self.bind_address: str = kwargs.get("bind_address", "")
         self.ca_certs_file_path: Optional[str] = kwargs.get("ca_certs_file_path")
@@ -141,15 +141,15 @@ class MqttConfig:
 
 def _init_edge_mqtt_config(work_dir) -> MqttConfig:
     config = MqttConfig()
-    edge_om_path = os.path.join(os.path.relpath(work_dir), "edge_work/edge_om")
+    edge_om_path = os.path.join(os.path.realpath(work_dir), "edge_work_dir/edge_om")
     ca_certs = os.path.join(edge_om_path, "config/certs/rootCA.crt")
     cert_file = os.path.join(edge_om_path, "config/certs/edgeom.crt")
     key_file = os.path.join(edge_om_path, "config/certs/edgeom.key")
-    pwd_file = os.path.join(edge_om_path, "config/certs/edgeom.key")
+    pwd_file = os.path.join(edge_om_path, "config/certs/edgeom.pwd")
 
     if os.path.exists(ca_certs) and os.path.exists(cert_file) and os.path.exists(key_file) and os.path.exists(pwd_file):
         config.ca_certs_file_path = ca_certs
-        config.ca_certs_file_path = cert_file
+        config.certs_file_path = cert_file
         config.key_file_path = key_file
         config.pwd_file_path = pwd_file
 
@@ -165,7 +165,7 @@ class ClientAdapter:
         self._init_recall_function()
         init_client_tls_config(self.client, self.configure)
         self.connect_status = False
-        self._connect_event = threading.Event()
+        self._connected_event = threading.Event()
 
     def _init_recall_function(self):
         self.client._on_connect = self._on_connect
@@ -200,9 +200,9 @@ class ClientAdapter:
 
     def _subscribe(self):
         logger.info("subscribe wait for connected")
-        self._connect_event.wait(timeout=self.configure.connect_time_out)
+        self._connected_event.wait(timeout=self.configure.connect_time_out)
         if self.connect_status:
-            subscribe_data = [("$hw/edge/v1/pod/+/+/result", self.configure.mqtt_client_topics)]
+            subscribe_data = [("$hw/edge/v1/apps/pod/+/+/result", self.configure.mqtt_subscribe_qos)]
             logger.info("start subscribe")
             self.client.subscribe(subscribe_data)
             logger.info("end subscribe")
@@ -210,7 +210,7 @@ class ClientAdapter:
     def _on_connect(self, client, userdata, flags, return_code):
         logger.info(f"client:{self._client_id} connected with result code:{return_code}")
         self.connect_status = True
-        self._connect_event.set()
+        self._connected_event.set()
         self._subscribe()
 
     def _on_disconnect(self, client, userdata, return_code):
@@ -264,7 +264,7 @@ class PodOperator:
         if not ret:
             return False
 
-        if len(ret.data.split("\n")) != 2:
+        if len(ret.data.split('\n')) != 2:
             return False
 
         return True
@@ -356,7 +356,7 @@ class ArgOperator:
     def parse_arg(self):
         parser = argparse.ArgumentParser()
         parser.add_argument('--work_dir', help='atlas edge work dir, eg: --work_dir=/usr/local/AtlasEdge', type=str)
-        parser.add_argument('--operate',  help='muster be create or delete, eg: --operate=create', type=str)
+        parser.add_argument('--operate',  help='must be create or delete, eg: --operate=create', type=str)
         parser.add_argument('--pod_file', help='it must be absolute path of pod yaml file, '
                                                'eg: --pod_file=/root/pod.yaml', type=str)
         self.argument = parser.parse_args()
@@ -376,10 +376,13 @@ class ArgOperator:
     def check_work_dir(self):
         ret = FileCheck.check_path_valid(self.work_dir)
         if not ret:
-            logger.error(f"wo")
+            logger.error("check work dir failed")
+            return False
+
+        return True
 
     def check_operate(self):
-        if self.operate not in OperateType:
+        if self.operate != OperateType.CREATE.value and self.operate != OperateType.DELETE.value:
             logger.error("operate para not support")
             return False
         return True
@@ -419,9 +422,9 @@ def main():
         return False
 
     ret = False
-    if arg_operator.operate == OperateType.CREATE:
+    if arg_operator.operate == OperateType.CREATE.value:
         ret = PodOperator(client_adapter, arg_operator.pod_file).create_pod()
-    elif arg_operator.operate == OperateType.DELETE:
+    elif arg_operator.operate == OperateType.DELETE.value:
         ret = PodOperator(client_adapter, arg_operator.pod_file).delete_pod()
 
     time.sleep(5)
