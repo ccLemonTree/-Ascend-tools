@@ -270,7 +270,7 @@ class PodOperator:
         return True
 
     def create_pod(self):
-        ret = YamlOperator.read_data(self.pod_file)
+        ret = YamlOperator(self.pod_file).read_data()
         if not ret:
             logger.error(f"read pod file failed:{ret.error}, create pod failed")
             return False
