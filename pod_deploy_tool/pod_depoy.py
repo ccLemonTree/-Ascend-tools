@@ -111,9 +111,10 @@ class YamlOperator:
 
         try:
             with open(self.file_path, "r") as stream:
-                return Result(False, data=yaml.safe_load(stream))
+                return Result(True, data=yaml.safe_load(stream))
         except Exception as abn:
             error_msg = f"load yaml file [{self.file_path}] failed:{abn}"
+            logger.error(error_msg)
             return Result(False, error_msg=error_msg)
 
 
@@ -269,6 +270,21 @@ class PodOperator:
 
         return True
 
+    def check_pod_name(self, pod_name):
+        if len(pod_name) <= self.UUID_LEN:
+            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
+                         f" eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
+            return False
+
+        uid = pod_name[-self.UUID_LEN:]
+
+        if not self.is_valid_uuid(uid):
+            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
+                         f" eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
+            return False
+
+        return True
+
     def create_pod(self):
         ret = YamlOperator(self.pod_file).read_data()
         if not ret:
@@ -281,14 +297,19 @@ class PodOperator:
                 logger.error(f"container image {container['image']} not exist on device")
                 return False
 
-        uid = uuid.uuid4()
-        pod_name = data["metadata"]["name"] + "-" + str(uid)
-        data["metadata"]["creationTimestamp"] = time.strftime("%Y-%m-%dT%H:%M%SZ", time.localtime())
+        pod_name = data["metadata"]["name"]
+
+        if not self.check_pod_name(pod_name):
+            return False
+
+        uid = pod_name[-self.UUID_LEN:]
+
+        data["metadata"]["creationTimestamp"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.localtime())
         data["metadata"]["name"] = pod_name
         data["metadata"]["namespace"] = "websocket"
         data["metadata"]["resourceVersion"] = "1.0"
         data["metadata"]["selfLink"] = "/api/v1/namespaces/websocket/pods/" + pod_name
-        data["metadata"]["uid"] = uid
+        data["metadata"]["uid"] = str(uid)
         logger.info("-------------------------create pod -------------------------")
         self.client_adapter.mqtt_publish(r"$hw/edge/v1/apps/pod/{}/update".format(pod_name), json.dumps(data))
         return True
@@ -296,10 +317,10 @@ class PodOperator:
     @staticmethod
     def is_valid_uuid(uid, version=4):
         try:
-            uid_obj = uuid.UUID(uid, version=version)
+            uuid_obj = uuid.UUID(uid, version=version)
         except ValueError:
             return False
-        return str(uid_obj) == uuid
+        return str(uuid_obj) == uid
 
     @staticmethod
     def is_pod_exist(container_name):
@@ -317,22 +338,16 @@ class PodOperator:
 
         data = ret.data
         pod_name = data["metadata"]["name"]
-        if len(pod_name) < self.UUID_LEN:
-            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
-                         f" eg: lms-a0875298-da97-4870-8503-dd3bff923479")
+        if not self.check_pod_name(pod_name):
             return False
-        uid = pod_name[-self.UUID_LEN:]
 
-        if not self.is_valid_uuid(uid):
-            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
-                         f" eg: lms-a0875298-da97-4870-8503-dd3bff923479")
-            return False
+        uid = pod_name[-self.UUID_LEN:]
 
         if not self.is_pod_exist(f"k8s_POD_{pod_name}"):
             logger.error(f"delete pod failed, pod:{pod_name} not exist")
             return False
 
-        data["metadata"]["creationTimestamp"] = time.strftime("%Y-%m-%dT%H:%M%SZ", time.localtime())
+        data["metadata"]["creationTimestamp"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.localtime())
         data["metadata"]["namespace"] = "websocket"
         data["metadata"]["resourceVersion"] = "1.0"
         data["metadata"]["selfLink"] = "/api/v1/namespaces/websocket/pods/{}".format(pod_name)
