@@ -5,9 +5,10 @@
 ## 约束
 - 该工具只支持部署单pod单容器。
 - 该工具部署容器不支持附加文件、模型文件。
-- 设置纳管为FD网管模式时，不支持使用此工具部署容器。
-- 使用此工具部署容器，需在设备上提前加载对应容器镜像。
-- 此工具需配套MindX Edge使用，支持配套MindX Edge 2.0.3及以后的版本
+- 该工具在纳管为FD网管模式后，不支持部署容器。
+- 该工具需使用root用户执行。
+- 使用该工具部署容器，需在设备上提前加载对应容器镜像。
+- 该工具需配套MindX Edge使用，支持配套MindX Edge 2.0.3及以后的版本
 
 ## 前置条件
 1. MindX Edge已安装运行。
@@ -22,8 +23,13 @@
 
 ## 工具使用方法
 1. 获取工具脚本，存放在环境任意目录下
-2. 调用脚本部署或删除容器：
-```bash pod_deploy.sh --work_dir=/usr/local/AtlasEdge --operate=create --pod_file=/root/pod.yaml```
- 其中/usr/local/AtlasEdge为中间件运行路径，/root/pod.yaml为pod配置文件，如果是创建容器: --operate=create, 如果是
-删除容器：--operate=delete。 pod配置文件中，metadata名格式必须为：实例名-uuid4。
+2. 部署或删除容器执行如下命令：
+```
+bash pod_deploy.sh --work_dir={AtlasEdgeWorkDir} --operate={Operation} --pod_file={PodConfigFile}
+```
+参数如下：
+* AtlasEdgeWorkDir: 中间件运行路径
+* Operation: pod部署或删除操作，取值create或delete
+* PodConfigFile: pod配置文件绝对路径，配置文件中metadata name字段格式为：实例名-uuid4
+
 3. 容器部署或删除后使用docker ps命令查看容器是否执行成功

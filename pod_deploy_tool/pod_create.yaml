@@ -40,7 +40,7 @@ spec:
             name: mmc-data
             readOnly: false
     dnsPolicy: ClusterFirst
-    hostNetwork: true
+    hostNetwork: false
     restartPolicy: OnFailure
     schedulerName: default-scheduler
     serviceAccount: default
