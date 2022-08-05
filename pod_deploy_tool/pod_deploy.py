@@ -272,15 +272,15 @@ class PodOperator:
 
     def check_pod_name(self, pod_name):
         if len(pod_name) <= self.UUID_LEN:
-            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
-                         f" eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
+            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4, "
+                         "eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
             return False
 
         uid = pod_name[-self.UUID_LEN:]
 
         if not self.is_valid_uuid(uid):
-            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4,"
-                         f" eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
+            logger.error(f"check pod name:{pod_name} failed, pod name should be name-uuid4, "
+                         "eg: nginx-a0875298-da97-4870-8503-dd3bff923479")
             return False
 
         return True

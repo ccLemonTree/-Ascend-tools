@@ -23,7 +23,7 @@
 
 ## 工具使用方法
 1. 获取工具脚本，存放在环境任意目录下
-2. 部署或删除容器执行如下命令：
+2. 部署或删除容器执行命令如下：
 ```
 bash pod_deploy.sh --work_dir={AtlasEdgeWorkDir} --operate={Operation} --pod_file={PodConfigFile}
 ```
