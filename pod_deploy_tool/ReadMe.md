@@ -19,10 +19,11 @@
 4. pod_delete.yaml: 删除pod示例配置文件
 5. ReadMe.md: 帮助指导
 
+
 ## 工具使用方法
-1. 获取工具脚本，存在在环境任意目录下
+1. 获取工具脚本，存放在环境任意目录下
 2. 调用脚本部署或删除容器：
 ```bash pod_deploy.sh --work_dir=/usr/local/AtlasEdge --operate=create --pod_file=/root/pod.yaml```
- 其中/usr/local/AtlasEdge为中间件运行路径，/root/pod.yaml为pod配置文件，如果是创建容器--operate=create, 如果是
-删除容器：--operate=delete
-3. 容器部署或删除后使用docker ps命令查看是否执行成功
+ 其中/usr/local/AtlasEdge为中间件运行路径，/root/pod.yaml为pod配置文件，如果是创建容器: --operate=create, 如果是
+删除容器：--operate=delete。 pod配置文件中，metadata名格式必须为：实例名-uuid4。
+3. 容器部署或删除后使用docker ps命令查看容器是否执行成功

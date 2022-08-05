@@ -22,7 +22,7 @@ function main() {
         return 1
     fi
 
-    set -- "${args}"
+    set -- ${args}
     while true ; do
         case "$1" in
         --work_dir | -work_dir)
