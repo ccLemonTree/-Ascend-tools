@@ -1,6 +1,0 @@
-metadata:
-    name: nginx-a0875298-da97-4870-8503-dd3bff923479
-spec:
-    containers:
-    -
-        name: container-0

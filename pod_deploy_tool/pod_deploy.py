@@ -139,22 +139,19 @@ class MqttConfig:
         self.connect_retry_interval: int = kwargs.get("connect_retry_interval", 5)
         self.using_tls_config: bool = kwargs.get("using_tls_config", True)
 
+    def init_edge_mqtt_config(self, work_dir):
+        edge_om_path = os.path.join(os.path.realpath(work_dir), "edge_work_dir/edge_om")
+        ca_certs = os.path.join(edge_om_path, "config/certs/rootCA.crt")
+        cert_file = os.path.join(edge_om_path, "config/certs/edgeom.crt")
+        key_file = os.path.join(edge_om_path, "config/certs/edgeom.key")
+        pwd_file = os.path.join(edge_om_path, "config/certs/edgeom.pwd")
 
-def _init_edge_mqtt_config(work_dir) -> MqttConfig:
-    config = MqttConfig()
-    edge_om_path = os.path.join(os.path.realpath(work_dir), "edge_work_dir/edge_om")
-    ca_certs = os.path.join(edge_om_path, "config/certs/rootCA.crt")
-    cert_file = os.path.join(edge_om_path, "config/certs/edgeom.crt")
-    key_file = os.path.join(edge_om_path, "config/certs/edgeom.key")
-    pwd_file = os.path.join(edge_om_path, "config/certs/edgeom.pwd")
-
-    if os.path.exists(ca_certs) and os.path.exists(cert_file) and os.path.exists(key_file) and os.path.exists(pwd_file):
-        config.ca_certs_file_path = ca_certs
-        config.certs_file_path = cert_file
-        config.key_file_path = key_file
-        config.pwd_file_path = pwd_file
-
-    return config
+        if os.path.exists(ca_certs) and os.path.exists(cert_file) and os.path.exists(key_file) and os.path.exists(
+                pwd_file):
+            self.ca_certs_file_path = ca_certs
+            self.certs_file_path = cert_file
+            self.key_file_path = key_file
+            self.pwd_file_path = pwd_file
 
 
 class ClientAdapter:
@@ -241,10 +238,9 @@ class ClientAdapter:
 
     def connect_mqtt_sever(self):
         count = 0
+        self.connect()
         while count < 12:
-            self.connect()
             time.sleep(5)
-
             if self.connected():
                 break
             count += 1
@@ -265,7 +261,7 @@ class PodOperator:
         if not ret:
             return False
 
-        if len(ret.data.split('\n')) != 2:
+        if len(ret.data.split('\n')) < 2:
             return False
 
         return True
@@ -431,7 +427,9 @@ def main():
         logger.error("para check failed")
         return False
 
-    client_adapter = ClientAdapter(_init_edge_mqtt_config(arg_operator.work_dir))
+    mqtt_config = MqttConfig()
+    mqtt_config.init_edge_mqtt_config(arg_operator.work_dir)
+    client_adapter = ClientAdapter(mqtt_config)
     if not client_adapter.connect_mqtt_sever():
         logger.error("connect mqtt server failed")
         return False

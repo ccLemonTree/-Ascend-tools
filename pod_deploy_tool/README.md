@@ -16,9 +16,8 @@
 ## 目录文件说明
 1. pod_deploy.sh: 命令执行执行入口脚本
 2. pod_deploy.py: 解析pod配置文件信息，建立mqtt客户端将操作信息发送给edge_core进行处理
-3. pod_create.yaml: 创建pod示例配置文件
-4. pod_delete.yaml: 删除pod示例配置文件
-5. ReadMe.md: 帮助指导
+3. pod.yaml: pod示例配置文件 
+4. README.md: 帮助指导
 
 
 ## 工具使用方法
@@ -27,7 +26,7 @@
 ```
 bash pod_deploy.sh --work_dir={AtlasEdgeWorkDir} --operate={Operation} --pod_file={PodConfigFile}
 ```
-参数如下：
+参数说明如下：
 * AtlasEdgeWorkDir: 中间件运行路径
 * Operation: pod部署或删除操作，取值create或delete
 * PodConfigFile: pod配置文件绝对路径，配置文件中metadata name字段格式为：实例名-uuid4
