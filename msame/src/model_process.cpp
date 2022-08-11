@@ -324,7 +324,7 @@ Result ModelProcess::GetCurOutputDimsMul(size_t index, vector<int64_t>& curOutpu
         }
     } else {
         aclTensorDesc *outputDesc = aclmdlGetDatasetTensorDesc(output_, index);
-        size_t dims_num = aclmdlGetTensorDescNumDims(outputDesc);
+        size_t dims_num = aclGetTensorDescNumDims(outputDesc);
         int64_t dim_value = 0;
         for (int i = 0; i < dims_num; i++) {
             ret = aclGetTensorDescDimV2(outputDesc, i, &dim_value);
