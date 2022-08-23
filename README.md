@@ -51,6 +51,8 @@ Ascend tools，昇腾工具仓库。
 12. [pod_deploy_tool](https://gitee.com/ascend/tools/tree/master/pod_deploy/pod_deploy_tool)  
     **pod_deploy_tool**： 该目录包含本地部署容器工具，用于本地部署的容器，支持迁移FD。
 
+13. [msaicerr](https://gitee.com/ascend/tools/tree/master/msaicerr)  
+    **msaicerr**： Aicore Error分析工具。
 #### 贡献
 
 欢迎参与贡献。更多详情，请参阅我们的[贡献者Wiki](./CONTRIBUTING.md)。
