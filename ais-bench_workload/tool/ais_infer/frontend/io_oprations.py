@@ -55,8 +55,9 @@ def get_tensor_from_files_list(files_list, device, size, pure_data_type):
     summary.h2d_latency_list.append(float(endtime - starttime) * 1000.0)  # millisecond
     return tensor
 
-# 根据文件信息和输入描述信息获取filesperbatch runcount信息
-# 策略如下  根据输入0的realsize和文件大小判断 如果判断失败，需要强制设置想要的值
+# Obtain filesperbatch runcount information according to file information and input description information
+# The strategy is as follows:  Judge according to the realsize and file size of input 0. If the judgment fails,
+# you need to force the desired value to be set
 def get_files_count_per_batch(intensors_desc, fileslist):
     # get filesperbatch
     filesize = get_file_datasize(fileslist[0][0])
@@ -72,7 +73,7 @@ def get_files_count_per_batch(intensors_desc, fileslist):
         filesize, tensorsize, files_count_per_batch, runcount))
     return files_count_per_batch, runcount
 
-# out api 创建空数据
+# out api create empty data
 def create_intensors_zerodata(intensors_desc, device, pure_data_type):
     intensors = []
     for info in intensors_desc:
@@ -86,7 +87,7 @@ def create_intensors_zerodata(intensors_desc, device, pure_data_type):
         intensors.append(tensor)
     return intensors
 
-# 根据输入filelist获取tensor信息和files信息 create intensor form files list
+# Obtain tensor information and files information according to the input filelist. Create intensor form files list
 # len(files_list) should equal len(intensors_desc)
 def create_infileslist_from_fileslist(fileslist, intensors_desc):
     if len(intensors_desc) != len(fileslist):
@@ -105,10 +106,7 @@ def create_infileslist_from_fileslist(fileslist, intensors_desc):
         infileslist.append(infiles)
     return infileslist
 
-def check_and_get_fileslist(inputs_list, intensors_desc):
-    return fileslist
-
-#  outapi 根据输入filelist获取tensor信息和files信息 create intensor form files list
+#  outapi. Obtain tensor information and files information according to the input filelist. Create intensor form files list
 def create_intensors_from_infileslist(infileslist, intensors_desc, device, pure_data_type):
     intensorslist = []
     for i, infiles in enumerate(infileslist):
@@ -119,8 +117,34 @@ def create_intensors_from_infileslist(infileslist, intensors_desc, device, pure_
         intensorslist.append(intensors)
     return intensorslist
 
-# outapi 根据inputs_list输入列表获取 文件列表
+def check_input_parameter(inputs_list, intensors_desc):
+    if len(inputs_list) == 0:
+        logger.error("Invalid input parameters. Parameter inputs_list is empty")
+        raise RuntimeError()
+    if os.path.isfile(inputs_list[0]):
+        for file_path in inputs_list:
+            realpath = os.readlink(file_path) if os.path.islink(file_path) else file_path
+            if not os.path.isfile(realpath):
+                logger.error("Invalid input parameters. file_path:{} realpath:{} not exist".format(file_path, realpath))
+                raise RuntimeError()
+    elif os.path.isdir(inputs_list[0]):
+        if len(inputs_list) != len(intensors_desc):
+            logger.error("Invalid input parameters. The length of  inputs_list is invalid")
+            raise RuntimeError()
+
+        for dir_path in inputs_list:
+            real_dir_path = os.readlink(dir_path) if os.path.islink(dir_path) else dir_path
+            if not os.path.isdir(real_dir_path):
+                logger.error("Invalid input parameters. dir_path:{} real_dir_path:{} not exist".format(dir_path, real_dir_path))
+                raise RuntimeError()
+    else:
+        logger.error("Invalid input parameters. --input[0] is not file or folder {}".format(inputs_list[0]))
+        raise RuntimeError()
+
+
+# outapi. get by input parameters of  inputs_List.
 def create_infileslist_from_inputs_list(inputs_list, intensors_desc):
+    check_input_parameter(inputs_list, intensors_desc)
     fileslist = []
     inputlistcount = len(inputs_list)
     intensorcount = len(intensors_desc)
@@ -164,10 +188,15 @@ def save_tensors_to_file(outputs, output_prefix, infiles_paths, outfmt, index):
             for j in range(files_count_perbatch):
                 sample_id = index*files_count_perbatch+j
                 #file_path = os.path.join(output_prefix, "input{}_output_{}.{}".format(sample_id, i, outfmt.lower()))
+                if infiles_perbatch[j][0] == padding_infer_fake_file:
+                    logger.debug("sampleid:{} i:{} infiles:{} is padding fake file so continue".format(
+                        sample_id, i, infiles_perbatch[j]))
+                    continue
                 file_path = os.path.join(output_prefix, "{}_{}.{}".format(
                     os.path.basename(infiles_perbatch[j][0]).split('.')[0], i, outfmt.lower()))
                 summary.add_sample_id_infiles(sample_id, infiles_perbatch[j])
-                logger.debug("save func: sampleid:{} infiles:{} out_{} file:{} fmt:{}".format(sample_id, i, infiles_perbatch[j], file_path, outfmt))
+                logger.debug("save func: sampleid:{} i:{} infiles:{} outfile:{} fmt:{}".format(
+                    sample_id, i, infiles_perbatch[j], file_path, outfmt))
                 summary.append_sample_id_outfile(sample_id, file_path)
                 save_data_to_files(file_path, subdata[j])
         else:
