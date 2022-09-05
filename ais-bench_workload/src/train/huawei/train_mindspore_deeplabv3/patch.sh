@@ -18,13 +18,7 @@ get_git_info(){
     # set default branch
     [[ -z "$branch_args" ]] && { branch_args="r1.5"; }
 
-    if  [ "$branch_args" == "r1.4" ];then
-        branch="master"
-        patch_file_name="r1.4"
-        commitid="abc34438588942642e45e7cf1e516134952a2f86"
-        git_url="https://gitee.com/mindspore/models.git"
-        modelzoo_sub_dir="models/official/cv/deeplabv3"
-    elif [ "$branch_args" == "r1.5" ];then
+    if  [ "$branch_args" == "r1.5" ];then
         branch="master"
         patch_file_name="r1.5"
         commitid="abc34438588942642e45e7cf1e516134952a2f86"
@@ -34,6 +28,12 @@ get_git_info(){
         branch="master"
         patch_file_name="r1.6"
         commitid="a58deaa4745a71fef902b73ed220054b6c072f24"
+        git_url="https://gitee.com/mindspore/models.git"
+        modelzoo_sub_dir="models/official/cv/deeplabv3"
+    elif [ "$branch_args" == "r1.9" ];then
+        branch="master"
+        patch_file_name="r1.9"
+        commitid="adccb235dc4d0f00a8d9abd6cfcc2fc43c83570b"
         git_url="https://gitee.com/mindspore/models.git"
         modelzoo_sub_dir="models/official/cv/deeplabv3"
     else
