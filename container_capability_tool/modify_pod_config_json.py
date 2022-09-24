@@ -149,7 +149,7 @@ def _get_args_items() -> list:
         UseProbe(),
         UseStartCommand(),
         UseHostNetwork(),
-        UseSeccomp(),
+        UseSeccomp2(),
         SetImageSha256WhiteList(),
         UseDefaultContainerCap(),
         SetRootFsReadOnly(),
