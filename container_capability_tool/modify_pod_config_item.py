@@ -265,13 +265,13 @@ class PathChecker:
             )
 
     def check_path_valid(self):
-        if not self._path.startswith(self._prefix):
-            raise Exception(
-                f"the real path pointed by {self._path} is not start with {self._prefix}."
-            )
         if len(self._path) > self.MAX_LENGTH:
             raise Exception(
                 f"input path length > {self.MAX_LENGTH}"
+            )
+        if not self._path.startswith(self._prefix):
+            raise Exception(
+                f"the real path pointed by {self._path} is not start with {self._prefix}."
             )
         pattern_name = re.compile(r"[^\da-zA-Z_./-]")
         match_name = pattern_name.findall(self._path)
@@ -300,7 +300,7 @@ class PathChecker:
         file_st = os.stat(self._path)
         owner = file_st.st_uid
         group = file_st.st_gid
-        if not owner == check_owner or not group == check_group:
+        if owner != check_owner or group != check_group:
             raise Exception(
                 f"check path [{self._path}] owner failed, "
                 f"the owner [{owner}] or group [{group}] "
