@@ -120,14 +120,14 @@ class TestClass():
 
         model_path = self.get_dynamic_batch_om_path()
 
-        for i, batch_size in enumerate(batch_list):
+        for i, dys_batch_size in enumerate(batch_list):
             output_dirname = "{}_{}".format("static_batch", i)
             tmp_output_path = os.path.join(base_output_path, output_dirname)
             if os.path.exists(tmp_output_path):
                 shutil.rmtree(tmp_output_path)
             os.makedirs(tmp_output_path)
-            cmd = "{} --model {} --device {} --input {} --output {} --output_dirname {}".format(TestCommonClass.cmd_prefix, model_path,
-                                                                TestCommonClass.default_device_id, input_path, base_output_path, output_dirname)
+            cmd = "{} --model {} --device {} --input {} --output {} --output_dirname {} --dymBatch {}".format(TestCommonClass.cmd_prefix, model_path,
+                                                                TestCommonClass.default_device_id, input_path, base_output_path, output_dirname, dys_batch_size)
             print("run cmd:{}".format(cmd))
             ret = os.system(cmd)
             assert ret == 0
