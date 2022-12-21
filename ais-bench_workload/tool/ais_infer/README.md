@@ -5,23 +5,24 @@
 ## 简介
 本文介绍ais_bench推理工具，用来针对指定的推理模型运行推理程序，并能够测试推理模型的性能（包括吞吐率、时延）。
 
-## 使用前准备
+## 工具安装
 
 ### 环境和依赖
 
 - 请参见《[CANN开发工具指南](https://www.hiascend.com/document/detail/zh/canncommercial/60RC1/envdeployment/instg/instg_000002.html)》安装昇腾设备开发或运行环境，即toolkit或nnrt软件包。
 - 安装Python3。
 
-### 工具安装
+### 工具安装方式
 
 ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序包**的安装。
-安装方式包括：一键式安装和源代码构建安装。
+安装方式包括：在线安装和离线安装。
 
 **说明**：
+安装环境要求网络畅通。
 
 本工具安装时需要获取CANN版本，用户可通过设置CANN_PATH环境变量，指定安装的CANN版本路径，例如：export CANN_PATH=/xxx/nnae/latest/。若不设置，工具默认会从/usr/local/Ascend/nnae/latest/和/usr/local/Ascend/ascend-toolkit/latest路径分别尝试获取CANN版本。
 
-#### 一键式安装
+#### 在线安装
 
 1. **安装aclruntime包**
 
@@ -53,7 +54,7 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
 
 
 
-#### 源代码构建与安装
+#### 离线安装
 1. 从代码开源仓[Gitee](https://gitee.com/ascend/tools/tree/master/ais-bench_workload)下载工具压缩包“tools-xxx.zip”。
 
 2. 将工具压缩包上传并解压至安装环境。
