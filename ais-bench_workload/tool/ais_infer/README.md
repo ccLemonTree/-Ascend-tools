@@ -18,11 +18,12 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
 安装方式包括：在线安装和离线安装。
 
 **说明**：
-安装环境要求网络畅通。
 
-本工具安装时需要获取CANN版本，用户可通过设置CANN_PATH环境变量，指定安装的CANN版本路径，例如：export CANN_PATH=/xxx/nnae/latest/。若不设置，工具默认会从/usr/local/Ascend/nnae/latest/和/usr/local/Ascend/ascend-toolkit/latest路径分别尝试获取CANN版本。
+- 安装环境要求网络畅通。
+- centos平台默认为gcc 4.8编译器，可能无法安装本工具，建议更新gcc编译器后再安装。
+- 本工具安装时需要获取CANN版本，用户可通过设置CANN_PATH环境变量，指定安装的CANN版本路径，例如：export CANN_PATH=/xxx/nnae/latest/。若不设置，工具默认会从/usr/local/Ascend/nnae/latest/和/usr/local/Ascend/ascend-toolkit/latest路径分别尝试获取CANN版本。
 
-#### 在线安装
+#### 一键式编译安装
 
 1. **安装aclruntime包**
 
@@ -35,7 +36,7 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
    提示如下示例信息则表示安装成功：
 
    ```bash
-   Successfully installed aclruntime-0.0.2
+   Successfully installed aclruntime-{version}
    ```
 
 2. **安装ais_bench推理程序包**
@@ -49,13 +50,13 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
    提示如下示例信息则表示安装成功：
 
    ```bash
-   Successfully installed ais_bench-0.0.2 numpy-1.21.6 tqdm-4.64.1
+   Successfully installed ais_bench-{version}
    ```
 
 
 
-#### 离线安装
-1. 从代码开源仓[Gitee](https://gitee.com/ascend/tools/tree/master/ais-bench_workload)下载工具压缩包“tools-xxx.zip”。
+#### 源代码编译安装
+1. 从代码开源仓[Gitee](https://gitee.com/ascend/tools/tree/master/ais-bench_workload)克隆/下载工具压缩包“tools-xxx.zip”。
 
 2. 将工具压缩包上传并解压至安装环境。
 
@@ -70,7 +71,7 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
    pip3 wheel ./ -v
    ```
 
-   其中，${HOME}为ais_infer工具包所在目录。
+   其中，${HOME}为ais_bench推理工具包所在目录。
 
    分别提示如下信息则表示编译成功：
 
@@ -87,26 +88,26 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
 
    ```bash
    # 安装ais_bench推理后端包aclruntime
-   pip3 install ./aclruntime-0.0.2-cp37-cp37m-linux_aarch64.whl
+   pip3 install ./aclruntime-{version}-cp37-cp37m-linux_aarch64.whl
    # 安装ais_bench推理前端包ais_bench
-   pip3 install ./ais_bench-0.0.2-py3-none-any.whl
+   pip3 install ./ais_bench-{version}-py3-none-any.whl
    ```
 
-   说明：若为覆盖安装，请增加**--force-reinstall**参数强制安装，例如pip3 install ./aclruntime-0.0.2-cp37-cp37m-linux_aarch64.whl --force-reinstall，pip3 install ./ais_bench-0.0.2-py3-none-any.whl --force-reinstall。
+   说明：若为覆盖安装，请增加**--force-reinstall**参数强制安装，例如pip3 install ./aclruntime-{version}-cp37-cp37m-linux_aarch64.whl --force-reinstall，pip3 install ./ais_bench-{version}-py3-none-any.whl --force-reinstall。
 
    分别提示如下信息则表示安装成功：
 
    ```bash
    # 成功安装ais_bench推理后端包aclruntime
-   Successfully installed aclruntime-0.0.2
+   Successfully installed aclruntime-{version}
    # 成功安装ais_bench推理前端包ais_bench
-   Successfully installed ais_bench-0.0.2 numpy-1.21.6 tqdm-4.64.1
+   Successfully installed ais_bench-{version}
    ```
 
    
 
 ### 运行准备
-完成ais_infer工具安装后，需要执行如下操作，确保工具能够正确运行：
+完成ais_bench推理工具安装后，需要执行如下操作，确保工具能够正确运行：
 1. 执行requirements.txt文件中的依赖安装，执行如下命令：
 
    ```bash
@@ -114,7 +115,7 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
    pip3 install -r ./requirements.txt
    ```
 
-   其中，${HOME}为ais_infer工具包所在目录。
+   其中，${HOME}为ais_bench推理工具包所在目录。
 
    说明：若依赖已安装，忽略此步骤。
 2. 设置CANN包的环境变量，执行如下命令：
@@ -127,7 +128,7 @@ ais_bench推理工具的安装包括**aclruntime包**和**ais_bench推理程序�
 
    说明：若环境变量已配置，忽略此步骤。
 
-完成以上设置后，可以使用ais_infer工具进行推理模型的性能测试。
+完成以上设置后，可以使用ais_bench推理工具进行推理模型的性能测试。
 
 ## 使用方法
 
@@ -151,7 +152,7 @@ ais_bench推理工具可以通过ais_bench可执行文件方式或ais_infer.py�
   python3 ${HOME}/ais-bench_workload/tool/ais_infer/ais_infer.py --model *.om
   ```
 
-  其中，${HOME}为ais_infer工具包所在目录。
+  其中，${HOME}为ais_bench推理工具包所在目录。
 
 **推荐使用ais_bench可执行文件方式进行模型测试。**
 
@@ -162,24 +163,24 @@ ais_bench推理工具可以通过配置不同的参数，来应对各种测试�
 | 参数名                   | 说明                                                         | 是否必选 |
 | ------------------------ | ------------------------------------------------------------ | -------- |
 | --model                  | 需要进行推理的OM离线模型文件。                               | 是       |
-| --input                  | 模型需要的输入。可指定输入文件所在目录或直接指定输入文件。支持输入文件格式为“NPY”、“BIN”、“TXT”。可输入多个文件或目录，文件或目录之间用“,”隔开。具体输入文件请根据模型要求准备。 <br/>若不配置该参数，会自动构造输入数据，称为组Batch，输入数据类型由--pure_data_type参数决定。 | 否       |
-| --pure_data_type         | 纯推理数据类型。取值为：“zero”、“random”，默认值为"zero"。<br>未配置模型输入文件或输入不足时，工具自动构造输入数据。设置为zero时，构造全为0的纯推理数据；设置为random时，每一个推理数据是[0,255]之间的随机整数。 | 否       |
+| --input                  | 模型需要的输入。可指定输入文件所在目录或直接指定输入文件。支持输入文件格式为“NPY”、“BIN”。可输入多个文件或目录，文件或目录之间用“,”隔开。具体输入文件请根据模型要求准备。 <br/>若不配置该参数，会自动构造输入数据，输入数据类型由--pure_data_type参数决定。 | 否       |
+| --pure_data_type         | 纯推理数据类型。取值为：“zero”、“random”，默认值为"zero"。<br>未配置模型输入文件时，工具自动构造输入数据。设置为zero时，构造全为0的纯推理数据；设置为random时，为每一个输入生成一个随机数据。 | 否       |
 | --output                 | 推理结果保存目录。配置后会创建“日期+时间”的子目录，保存输出结果。如果指定output_dirname参数，输出结果将保存到子目录output_dirname下。不配置输出目录时，仅打印输出结果，不保存输出结果。 | 否       |
 | --output_dirname         | 推理结果保存子目录。设置该值时输出结果将保存到*output/output_dirname*目录下。 <br/>配合output参数使用，单独使用无效。<br/>例如：--output */output* --output_dirname *output_dirname* | 否       |
 | --outfmt                 | 输出数据的格式。取值为：“NPY”、“BIN”、“TXT”，默认为”BIN“。 <br/>配合output参数使用，单独使用无效。<br/>例如：--output */output* --outfmt NPY | 否       |
-| --batchsize              | 模型batchsize。默认情况下，根据模型输入和文件输出自动识别模型的batchsize；若工具执行时无法自动获取模型batchsize，请通过该参数手动配置模型batchsize。该参数传递的batchszie只用于结果吞吐率计算。 | 否       |
+| --batchsize              | 模型batchsize。不输入该值将自动推导。当前推理模块根据模型输入和文件输出自动进行组Batch。参数传递的batchszie有且只用于结果吞吐率计算。自动推导逻辑为尝试获取模型的batchsize时，首先获取第一个参数的最高维作为batchsize； 如果是动态Batch的话，更新为动态Batch的值；如果是动态dims和动态Shape更新为设置的第一个参数的最高维。如果自动推导逻辑不满足要求，请务必传入准确的batchsize值，以计算出正确的吞吐率。 | 否       |
 | --debug                  | 调试开关。可打印model的desc信息和其他详细执行信息。1或true（开启）、0或false（关闭），默认关闭。 | 否       |
 | --dymBatch               | 动态Batch参数，指定模型输入的实际Batch。 <br>如ATC模型转换时，设置--input_shape="data:-1,600,600,3;img_info:-1,3" --dynamic_batch_size="1,2,4,8"，dymBatch参数可设置为：--dymBatch 2。 | 否       |
 | --dymHW                  | 动态分辨率参数，指定模型输入的实际H、W。 <br>如ATC模型转换时，设置--input_shape="data:8,3,-1,-1;img_info:8,4,-1,-1" --dynamic_image_size="300,500;600,800"，dymHW参数可设置为：--dymHW 300,500。 | 否       |
 | --dymDims                | 动态维度参数，指定模型输入的实际Shape。 <br>如ATC模型转换时，设置 --input_shape="data:1,-1;img_info:1,-1" --dynamic_dims="224,224;600,600"，dymDims参数可设置为：--dymDims "data:1,600;img_info:1,600"。 | 否       |
 | --auto_set_dymdims_mode  | 自动设置动态Dims模式。1或true（开启）、0或false（关闭），默认关闭。<br/>针对动态档位Dims模型，根据输入的文件的信息，自动设置Shape参数，注意输入数据只能为npy文件，因为bin文件不能读取Shape信息。<br/>配合input参数使用，单独使用无效。<br/>例如：--input 1.npy --auto_set_dymdims_mode 1 | 否       |
-| --dymShape               | 动态Shape参数，指定模型输入的实际Shape。 <br>如ATC模型转换时，设置--input_shape_range="input1:\[8\~20,3,5,-1\];input2:\[5,3\~9,10,-1\]"，dymShape参数可设置为：--dymShape "input1:8,3,5,10;input2:5,3,10,10"。<br>动态Shape场景下，获取模型的输出size通常为0（即输出数据占内存大小未知），建议设置--outputSize参数。<br/>例如：--dymShape "input1:8,3,5,10;input2:5,3,10,10" --outputSize "10000,10000,10000" | 否       |
+| --dymShape               | 动态Shape参数，指定模型输入的实际Shape。 <br>如ATC模型转换时，设置--input_shape_range="input1:\[8\~20,3,5,-1\];input2:\[5,3\~9,10,-1\]"，dymShape参数可设置为：--dymShape "input1:8,3,5,10;input2:5,3,10,10"。<br>动态Shape场景下，获取模型的输出size通常为0（即输出数据占内存大小未知），建议设置--outputSize参数。<br/>例如：--dymShape "input1:8,3,5,10;input2:5,3,10,10" --outputSize "10000,10000" | 否       |
 | --auto_set_dymshape_mode | 自动设置动态Shape模式。取值为：1或true（开启）、0或false（关闭），默认关闭。<br>针对动态Shape模型，根据输入的文件的信息，自动设置Shape参数，注意输入数据只能为npy文件，因为bin文件不能读取Shape信息。<br>配合input参数使用，单独使用无效。<br/>例如：--input 1.npy --auto_set_dymshape_mode 1 | 否       |
 | --dymShape_range         | 动态Shape的阈值范围。如果设置该参数，那么将根据参数中所有的Shape列表进行依次推理，得到汇总推理信息。<br/>配置格式为：name1:1:3:200~224:224-230;name2:1,300。其中，name为模型输入名，“~”表示范围，“-”表示某一位的取值。<br/>也可以指定动态Shape的阈值范围配置文件*.info，该文件中记录动态Shape的阈值范围。 | 否       |
-| --outputSize             | 指定模型的输出数据所占内存大小，多个输出时，需要为每个输出设置一个值，多个值之间用“,”隔开。<br>动态Shape场景下，获取模型的输出size通常为0（即输出数据占内存大小未知），需要根据输入的Shape，预估一个较合适的大小，配置输出数据占内存大小。<br>例如：--dymShape "input1:8,3,5,10;input2:5,3,10,10" --outputSize "10000,10000,10000" | 否       |
+| --outputSize             | 指定模型的输出数据所占内存大小，多个输出时，需要为每个输出设置一个值，多个值之间用“,”隔开。<br>动态Shape场景下，获取模型的输出size通常为0（即输出数据占内存大小未知），需要根据输入的Shape，预估一个较合适的大小，配置输出数据占内存大小。<br>例如：--dymShape "input1:8,3,5,10;input2:5,3,10,10" --outputSize "10000,10000" | 否       |
 | --profiler               | profiler开关。1或true（开启）、0或false（关闭），默认关闭。<br>profiler数据在--output参数指定的目录下的profiler文件夹内。配合--output参数使用，单独使用无效。不能与--dump同时开启。 | 否       |
-| --dump                   | dump开关。1或true（开启）、0或false（关闭），默认关闭。<br>dump数据在--output参数指定的目录下的dump文件夹内。配合--output参数使用，单独使用无效。不能与--profiler同时开启。<br/>需要先执行一次ais_bench工具推理后，再开启dump。 | 否       |
-| --acl_json_path          | acl.json文件路径，须指定到acl.json文件名。该文件内可配置profiler或者dump。当配置该参数时，--dump和--profiler参数无效。 | 否       |
+| --dump                   | dump开关。1或true（开启）、0或false（关闭），默认关闭。<br>dump数据在--output参数指定的目录下的dump文件夹内。配合--output参数使用，单独使用无效。不能与--profiler同时开启。<br/>需要先执行一次ais_bench推理工具推理后，再开启dump。 | 否       |
+| --acl_json_path          | acl.json文件路径，须指定一个有效的json文件。该文件内可配置profiler或者dump。当配置该参数时，--dump和--profiler参数无效。 | 否       |
 | --output_batchsize_axis  | 输出tensor的batchsize轴，默认值为0。输出结果保存文件时，根据哪个轴进行切割推理结果，比如batchsize为2，表示2个输入文件组batch进行推理，那输出结果的batch维度是在哪个轴。默认为0轴，按照0轴进行切割为2份，但是部分模型的输出batch为1轴，所以要设置该值为1。 | 否       |
 | --display_all_summary    | 是否显示所有的汇总信息，包含h2d和d2h信息。1或true（开启）、0或false（关闭），默认关闭。 | 否       |
 | --loop                   | 推理次数。默认值为1，取值范围为大于0的正整数。 <br/>profiler参数配置为true时，推荐配置为1。 | 否       |
@@ -365,7 +366,7 @@ python3 -m ais_bench --model ./pth_resnet50_dymshape.om  --outputSize 100000 --d
         "dump": {
             "dump_list": [
                 {
-                    "model_name": "pth_resnet50_bs1"
+                    "model_name": "{model_name}"
                 }
             ],
             "dump_mode": "output",
@@ -387,7 +388,7 @@ python3 -m ais_bench --model ./pth_resnet50_dymshape.om  --outputSize 100000 --d
           msprof_bin, args.output, cmd)
   ```
 
-  该方式进行性能数据采集可自动将采集的性能数据文件解析并导出为可视化的timeline和summary文件。
+  该方式进行性能数据采集时，首先检查是否存在msprof命令，若命令存在，则使用该命令进行性能数据采集、解析并导出为可视化的timeline和summary文件；若命令不存在，则调用acl.json文件进行性能数据采集，这种情况下采集的性能数据文件未自动解析，需要参见《[CANN 开发工具指南](https://www.hiascend.com/document/detail/zh/canncommercial/60RC1/devtools/auxiliarydevtool/auxiliarydevtool_0002.html)》中的“性能分析工具>高级功能>数据解析与导出”章节，将性能数据解析并导出为可视化的timeline和summary文件。
 
   更多性能数据采集参数介绍请参见《[CANN 开发工具指南](https://www.hiascend.com/document/detail/zh/canncommercial/60RC1/devtools/auxiliarydevtool/auxiliarydevtool_0002.html)》中的“性能分析工具>高级功能>性能数据采集（msprof命令行方式）”章节。
 
@@ -407,15 +408,14 @@ python3 -m ais_bench  --model /home/model/resnet50_v1.om --output ./ --profiler 
 
  #### 输出结果文件保存场景
 
-默认情况下，ais_bench工具执行后不保存输出结果数据文件，配置相关参数后，可生成的结果数据如下：
+默认情况下，ais_bench推理工具执行后不保存输出结果数据文件，配置相关参数后，可生成的结果数据如下：
 
-| 文件/目录       | 说明                                                         |
-| --------------- | ------------------------------------------------------------ |
-| *.bin           | 模型推理输出结果文件。<br/>“*”为文件名，文件命名格式：名称_输出序号.后缀。不指定input时（纯推理），名称固定为“pure_infer_data”；指定input时，名称以第一个输入的名称命名；输出的序号从0开始按输出先后顺序排列；文件名后缀由--outfmt参数控制。<br/>默认情况下，会在--output参数指定的目录下创建“日期+时间”的目录，并将结果文件保存在该目录下；当指定了--output_dirname时，结果文件将直接保存在--output_dirname参数指定的目录下。<br/>指定--output_dirname参数时，多次执行工具推理会导致结果文件因同名而覆盖。 |
-| xx_summary.json | 工具输出模型性能结果数据。默认情况下，“xx”以“日期+时间”命名；当指定了--output_dirname时，“xx”以--output_dirname指定的目录名称命名。<br/>指定--output_dirname参数时，多次执行工具推理会导致结果文件因同名而覆盖。 |
-| dump            | dump数据文件目录。使用--dump开启dump时，在--output参数指定的目录下创建dump目录，保存dump数据文件。 |
-| acl.json        | acl.json配置文件。当执行--dump时，--output输出结果目录下自动生成该文件。也可作为--acl_json_path参数的指定配置文件。 |
-| profiler        | Profiler采集性能数据文件目录。使用--profiler开启性能数据采集时，在--output参数指定的目录下创建profiler目录，保存性能数据文件。 |
+| 文件/目录                                | 说明                                                         |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| {文件名}.bin、{文件名}.npy或{文件名}.txt | 模型推理输出结果文件。<br/>文件命名格式：名称_输出序号.后缀。不指定input时（纯推理），名称固定为“pure_infer_data”；指定input时，名称以第一个输入的第一个名称命名；输出的序号从0开始按输出先后顺序排列；文件名后缀由--outfmt参数控制。<br/>默认情况下，会在--output参数指定的目录下创建“日期+时间”的目录，并将结果文件保存在该目录下；当指定了--output_dirname时，结果文件将直接保存在--output_dirname参数指定的目录下。<br/>指定--output_dirname参数时，多次执行工具推理会导致结果文件因同名而覆盖。 |
+| xx_summary.json                          | 工具输出模型性能结果数据。默认情况下，“xx”以“日期+时间”命名；当指定了--output_dirname时，“xx”以--output_dirname指定的目录名称命名。<br/>指定--output_dirname参数时，多次执行工具推理会导致结果文件因同名而覆盖。 |
+| dump                                     | dump数据文件目录。使用--dump开启dump时，在--output参数指定的目录下创建dump目录，保存dump数据文件。 |
+| profiler                                 | Profiler采集性能数据文件目录。使用--profiler开启性能数据采集时，在--output参数指定的目录下创建profiler目录，保存性能数据文件。 |
 
 - 仅设置--output参数。示例命令及结果如下：
 
@@ -454,8 +454,7 @@ python3 -m ais_bench  --model /home/model/resnet50_v1.om --output ./ --profiler 
   ├── 2022_12_17-07_37_18
   │   └── pure_infer_data_0.bin
   ├── dump
-  ├── 2022_12_17-07_37_18_summary.json
-  └── acl.json
+  └── 2022_12_17-07_37_18_summary.json
   ```
   
 - 设置--profiler参数。示例命令及结果如下：
@@ -477,7 +476,7 @@ python3 -m ais_bench  --model /home/model/resnet50_v1.om --output ./ --profiler 
 
 ### 输出结果
 
-ais_bench工具执行后，打屏输出结果示例如下：
+ais_bench推理工具执行后，打屏输出结果示例如下：
 
 - display_all_summary=False时，打印如下：
 
@@ -504,27 +503,26 @@ ais_bench工具执行后，打屏输出结果示例如下：
 
 | 字段                  | 说明                                                         |
 | --------------------- | ------------------------------------------------------------ |
-| H2D_latency (ms)      | Host to Device推理调用总时间。单位为ms。                     |
-| min                   | 推理调用时间最小值。                                         |
-| max                   | 推理调用时间最大值。                                         |
-| mean                  | 推理调用时间平均值。                                         |
-| median                | 推理调用时间取中位数。                                       |
-| percentile(99%)       | 推理调用时间中取99%后的平均值。                              |
+| H2D_latency (ms)      | Host to Device的内存拷贝耗时。单位为ms。                     |
+| min                   | 推理执行时间最小值。                                         |
+| max                   | 推理执行时间最大值。                                         |
+| mean                  | 推理执行时间平均值。                                         |
+| median                | 推理执行时间取中位数。                                       |
+| percentile(99%)       | 推理执行时间中的百分位数。                                   |
 | NPU_compute_time (ms) | NPU推理计算的时间。单位为ms。                                |
-| D2H_latency (ms)      | Device to Host推理调用总时间。单位为ms。                     |
+| D2H_latency (ms)      | Device to Host的内存拷贝耗时。单位为ms。                     |
 | throughput            | 吞吐率。吞吐率计算公式：1000 *batchsize/npu_compute_time.mean |
 | batchsize             | 批大小。本工具不一定能准确识别当前样本的batchsize，建议通过--batchsize参数进行设置。 |
-| NPU_compute_time.mean | NPU推理计算平均时间。                                        |
 
 ## 扩展功能
 
 ### 接口开放
 
-开放ais_bench工具推理Python接口。
+开放ais_bench推理工具推理Python接口。
 
 代码示例参考https://gitee.com/ascend/tools/blob/be75cf413af2238147708c46b6745dd5eee68f09/ais-bench_workload/tool/ais_infer/test/interface_sample.py
 
-可以通过如下示例代码完成ais_bench工具推理操作：
+可以通过如下示例代码完成ais_bench推理工具推理操作：
 
 ```python
 def infer_simple():
@@ -557,7 +555,7 @@ def infer_dymshape():
 
 
 
-### ais_bench工具推理异常定位
+### ais_bench推理工具异常定位
 
 当出现推理异常时，会写入算子执行失败的输入输出文件到**当前目录**下。同时会打印出当前的算子执行信息。利于定位分析。示例如下：
 
