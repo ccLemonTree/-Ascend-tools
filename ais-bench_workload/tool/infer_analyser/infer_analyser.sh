@@ -65,13 +65,11 @@ check_args_valid()
 
 check_env_valid()
 {
-    [ -d "$ASCEND_TOOLKIT_HOME" ] || { echo "ASCEND_TOOLKIT_HOME:$ASCEND_TOOLKIT_HOME not valid, please set"; return $ret_run_failed; }
-
     check_python_package_is_install ${PYTHON_COMMAND} "aclruntime" \
     || { echo "aclruntime package not install"; return $ret_run_failed;}
 
-    msprof_bin="$ASCEND_TOOLKIT_HOME/toolkit/tools/profiler/bin/msprof"
-    [ -f ${msprof_bin} ] || { echo "msprof:${msprof_bin} not valid"; return $ret_run_failed; }
+    check_python_package_is_install ${PYTHON_COMMAND} "ais_bench" \
+    || { echo "ais_bench package not install"; return $ret_run_failed;}
 
     # set log level = info
     #export ASCEND_GLOBAL_LOG_LEVEL=1
@@ -81,13 +79,35 @@ get_infer_cmd()
 {
     local tool=$1
     if [ "${tool}" == "msame" ]; then
-        infer_cmd="$CUR_PATH/../../../msame/out/msame --model $MODEL --output $CACHE_PATH/ --device $DEVICE --loop $LOOP"
+        infer_cmd="msame --model $MODEL --device $DEVICE --loop $LOOP"
+        [ "$INPUT" != "" ] && { infer_cmd="$infer_cmd --input $INPUT"; }
+        [ "$OUTPUT" != "" ] && { infer_cmd="$infer_cmd --output $OUTPUT"; }
+    elif [ "${tool}" == "xacl" ]; then
+        infer_cmd="xacl_fmk -m $MODEL -n $DEVICE -l $LOOP"
+        [ "$INPUT" != "" ] && { infer_cmd="$infer_cmd -i $INPUT"; }
+        [ "$OUTPUT" != "" ] && { infer_cmd="$infer_cmd -o $OUTPUT"; }
     else
-        infer_cmd="$PYTHON_COMMAND $CUR_PATH/../ais_infer/ais_infer.py --model $MODEL --output $CACHE_PATH/ \
-        --device $DEVICE --loop $LOOP --output_dirname=aisout"
+        infer_cmd="$PYTHON_COMMAND -m ais_bench --model $MODEL \
+        --device $DEVICE --loop $LOOP"
+        [ "$INPUT" != "" ] && { infer_cmd="$infer_cmd --input $INPUT"; }
+        [ "$OUTPUT" != "" ] && { infer_cmd="$infer_cmd --output $OUTPUT"; }
     fi
+}
 
-    [ "$INPUT" != "" ] && { infer_cmd="$infer_cmd --input $INPUT"; }
+analyse_log()
+{
+    local tool=$1
+    local base_path=$2
+    local infer_log=$base_path/$tool.log
+    local result_log=$base_path/result.log
+    echo "<<<<<<< infer tools:$tool summary >>>>>>" >> $result_log
+    if [ "${tool}" == "msame" ]; then
+        cat $infer_log | grep 'first' >> $result_log
+    elif [ "${tool}" == "xacl" ]; then
+        cat $infer_log | grep 'average' >> $result_log
+    else
+        cat $infer_log | grep 'mean ' >> $result_log
+    fi
 }
 
 run_infer()
@@ -95,81 +115,9 @@ run_infer()
     local tool=$1
     get_infer_cmd $tool
 
-    if [ $PROFILER == "true" ]; then
-        $msprof_bin --output=${CACHE_PATH} --application="$infer_cmd"  \
-            --sys-hardware-mem=on --sys-cpu-profiling=on --sys-profiling=on --sys-pid-profiling=on \
-            --dvpp-profiling=on --runtime-api=on --task-time=on --aicpu=on \
-        | tee -a $CACHE_PATH/$tool.log || { echo "msprof run failed"; return $ret_run_failed; }
-    else
-        $infer_cmd | tee -a $CACHE_PATH/$tool.log || { echo "msprof run failed"; return $ret_run_failed; }
-    fi
+    $infer_cmd | tee -a $CACHE_PATH/$tool.log || { echo "msprof run failed"; return $ret_run_failed; }
 
-    if [ $TOOL == "msame" ]; then
-        cat $CACHE_PATH/$tool.log | grep 'Inference time:' | awk '{print $3}' | sed '1d' > $CACHE_PATH/$tool.times
-        cat $CACHE_PATH/$tool.log | grep pid | awk '{print $3}' > $CACHE_PATH/$tool.pid
-        $PYTHON_COMMAND $CUR_PATH/info_convert_json.py $CACHE_PATH/$tool.times $CACHE_PATH/$tool.pid $CACHE_PATH/${tool}.json
-    else
-        cp $CACHE_PATH/aisout/sumary.json $CACHE_PATH/${tool}.json
-    fi
-
-    cmd="$PYTHON_COMMAND $CUR_PATH/analyser.py --mode times --summary_path $CACHE_PATH/${tool}.json --output $CACHE_PATH/"
-    $cmd || { echo "cmd:$cmd analyse times failed"; return $ret_run_failed; }
-}
-
-analyse_plog()
-{
-    local infer_pid=$(get_infer_pid_from_json "${CACHE_PATH}/aisout/sumary.json")
-    [[ "$infer_pid" != "" ]] || { echo "infer_pid:$infer_pid not find";return $ret_run_failed; }
-    plog=`find $HOME/ascend/log/ -name "plog-${infer_pid}_*.log"`
-    [[ "$plog" != "" ]] || { echo "find no plog for $HOME/ascend/log/plog/plog-${infer_pid}_*.log";return $ret_run_failed; }
-
-    start_aclmdlExecute_str="aclmdlExecute: start to execute aclmdlExecute"
-    end_aclmdlExecute_str="aclmdlExecute: aclmdlExecute success"
-
-    infer_count=`cat $plog | grep "$start_aclmdlExecute_str" | wc -l`
-
-    cat $plog | grep "$end_aclmdlExecute_str" | awk 'NR==1{print}'
-
-    local topk_arr=($(get_topk_array_from_json "${CACHE_PATH}/topk_index.json"))
-    echo ">>>>>>>>>>>>>>>>>>>>>   sumary topk_arr:$topk_arr infer_count:${infer_count}"
-    k=${#topk_arr[@]}
-    for ((i=0; i<$k; i++)); do {
-        index="${topk_arr[$i]}"
-        # add warmup count
-        real_index=$((index+2))
-        local infer_time=($(get_infer_time_from_json "${CACHE_PATH}/aisout/sumary.json" ${index}))
-        start_line=`cat $plog | grep -n "$start_aclmdlExecute_str" | cut -d : -f 1 | sed -n ${real_index}p`
-        end_line=`cat $plog | grep -n "$end_aclmdlExecute_str" | cut -d : -f 1 | sed -n ${real_index}p`
-        echo ">> top${i} infer_time:${infer_time}"
-        sed -n "${start_line},${end_line}p" ${plog}
-        echo ""
-        echo ""
-    } done
-
-    cat $CACHE_PATH/p.log | grep 'Inference time:' | awk '{print $3}' | sed '1d' | sort --version-sort | tail -n 10
-
-    # cmd="$PYTHON_COMMAND $CUR_PATH/analyser.py  --mode plog --plog $plog --summary_path $CACHE_PATH/aisout/sumary.json --output $CACHE_PATH/"
-    # $cmd || { echo "cmd:$cmd analyse plog failed"; return $ret_run_failed; }
-}
-
-generate_topk_index()
-{
-    cmd="$PYTHON_COMMAND $CUR_PATH/analyser.py --mode times --summary_path  $CACHE_PATH/aisout/sumary.json --output $CACHE_PATH/"
-    $cmd || { echo "cmd:$cmd analyse times failed"; return $ret_run_failed; }
-}
-
-get_timeline()
-{
-    local topk_arr=($(get_topk_array_from_json "${CACHE_PATH}/topk_index.json"))
-    echo "topk_arr:$topk_arr"
-    k=${#topk_arr[@]}
-    profiler_path=`find $CACHE_PATH/ -name "device_*"`
-    for ((i=0; i<$k; i++)); do {
-        index="${topk_arr[$i]}"
-        # add warmup count and 0index
-        real_index=$((index+2))
-        $msprof_bin --export=on --output=$profiler_path --iteration-id=$real_index >/dev/null  2>&1 || { echo "msprof export failed"; return $ret_run_failed; }
-    } done
+    analyse_log $tool $CACHE_PATH/
 }
 
 main()
@@ -189,16 +137,16 @@ do
         INPUT=$2
         shift
         ;;
+    -output|--output)
+        OUTPUT=$2
+        shift
+        ;;
     -d|--device)
         DEVICE=${2}
         shift
         ;;
     -tool|--tool)
         TOOL=$2
-        shift
-        ;;
-    -profiler|--profiler)
-        PROFILER=$2
         shift
         ;;
     -loop|--loop)
@@ -220,7 +168,7 @@ done
     [ "$PYTHON_COMMAND" != "" ] || { PYTHON_COMMAND="python3.7";echo "set default pythoncmd:$PYTHON_COMMAND"; }
     [ "$LOOP" != "" ] || { LOOP="1";echo "set default LOOP:$LOOP"; }
     [ "$DEVICE" != "" ] || { DEVICE="0";echo "set default DEVICE:$DEVICE"; }
-    [ "$TOOL" != "" ] || { TOOL="ais_infer";echo "set default TOOL:$TOOL"; }
+    [ "$TOOL" != "" ] || { TOOL="ais_bench";echo "set default TOOL:$TOOL"; }
     [ "$PROFILER" != "" ] || { PROFILER="false";echo "set default PROFILER:$PROFILER"; }
 
     CACHE_PATH=$CUR_PATH/cache
@@ -232,16 +180,13 @@ done
 
     if [ $TOOL == "all" ]; then
         run_infer "msame" || { echo "run infer failed"; return $ret_run_failed; }
-        run_infer "ais_infer" || { echo "run infer failed"; return $ret_run_failed; }
+        run_infer "xacl" || { echo "run infer failed"; return $ret_run_failed; }
+        run_infer "ais_bench" || { echo "run infer failed"; return $ret_run_failed; }
     else
         run_infer "${TOOL}" || { echo "run infer failed"; return $ret_run_failed; }
     fi
 
-    if [ $PROFILER == "true" ]; then
-        get_timeline || { echo "get timeline failed"; return $ret_run_failed; }
-    fi
-
-    #analyse_plog || { echo "analyse plog failed"; return $ret_run_failed; }
+    cat $CACHE_PATH/result.log
 
     return $ret_ok
 }
