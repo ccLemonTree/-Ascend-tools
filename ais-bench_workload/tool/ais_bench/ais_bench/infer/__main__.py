@@ -243,12 +243,18 @@ def get_args():
     return args
 
 def msprof_run_profiling(args):
-    cmd = sys.executable + " " + ' '.join(sys.argv) + " --profiler=0 --warmup_count=0"
-    msprof_cmd="{} --output={}/profiler --application=\"{}\" --model-execution=on --sys-hardware-mem=on --sys-cpu-profiling=off --sys-profiling=off --sys-pid-profiling=off --dvpp-profiling=on --runtime-api=on --task-time=on --aicpu=on".format(
-        msprof_bin, args.output, cmd)
-    logger.info("msprof cmd:{} begin run".format(msprof_cmd))
+    # prepare run cmd
+    cmd = "cd {};".format(os.getcwd()) + sys.executable + " " + ' '.join(sys.argv) + " --profiler=0 --warmup_count=0"
+    # save file avoid msprof change
+    run_cmd_sh = os.path.realpath("{}/_msprof_run_cmd.sh".format(args.output))
+    with open(run_cmd_sh, 'w') as f:
+        f.write(cmd)
+    # run cmd used msprof
+    msprof_cmd="{} --output={}/profiler --application=\"bash {}\" --model-execution=on --sys-hardware-mem=on --sys-cpu-profiling=off --sys-profiling=off --sys-pid-profiling=off --dvpp-profiling=on --runtime-api=on --task-time=on --aicpu=on".format(
+        msprof_bin, args.output, run_cmd_sh)
+    logger.info("msprof cmd:{} run_cmd:{} begin run".format(msprof_cmd, cmd))
     ret = os.system(msprof_cmd)
-    logger.info("msprof cmd:{} end run ret:{}".format(msprof_cmd, ret))
+    logger.info("msprof cmd:{} run_cmd:{} end run ret:{}".format(msprof_cmd, cmd, ret))
 
 def main(args):
     if args.debug == True:
