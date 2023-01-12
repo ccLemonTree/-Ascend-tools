@@ -47,19 +47,26 @@ class TorchOPTemplate(HOOKModule):
         self.prefix_op_name_ = "Torch_" + str(op_name) + "_"
         super().__init__(hook)
 
-    def input_param_need_adapt(self):
+    def not_need_expand_args(self):
         special_op_list = ["broadcast_tensors"]
         for item in special_op_list:
             if item in self.op_name_:
                 return True
         return False
 
+    def make_up_mandary_params(self, *args, **kwargs):
+        if self.op_name_ == "norm" and not kwargs.get("p"):
+            # default value
+            kwargs["p"] = 2
+        return args, kwargs
+
     @torch_device_guard
     def forward(self, *args, **kwargs):
-        if self.input_param_need_adapt():
+        if self.not_need_expand_args():
             return getattr(torch._C._VariableFunctionsClass, str(self.op_name_))(args, **kwargs)
         else:
-            return getattr(torch._C._VariableFunctionsClass, str(self.op_name_))(*args, **kwargs)
+            new_args, new_kwargs = self.make_up_mandary_params(*args, **kwargs)
+            return getattr(torch._C._VariableFunctionsClass, str(self.op_name_))(*new_args, **new_kwargs)
 
 
 def wrap_torch_op(op_name, hook):
