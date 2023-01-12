@@ -876,6 +876,7 @@ torch:
   - nextafter
   - nonzero
   - norm_except_dim
+  - norm
   - normal
   - not_equal
   - nuclear_norm
