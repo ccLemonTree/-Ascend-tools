@@ -122,7 +122,7 @@ After you enter the path, it takes several seconds to check that your path is va
 Configuration finished
 ```
 
-#### Configure Make.
+#### Configure CMake.
 
 > Depending on your network conditions, it may take several minutes to download dependencies of **ptdbg_ascend** to complete the configuration.  
 
