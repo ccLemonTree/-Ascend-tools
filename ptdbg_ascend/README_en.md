@@ -166,7 +166,7 @@ Interface functions are used in dump configuration. See the following table:
 
 | Function              | Description                                                                                                |
 |-----------------|---------------------------------------------------------------------------------------------------|
-| set_dump_path   | Sets the dump file path (including the file name). An example is **/var/log/dump/npu_dump.pkl**”  |
+| set_dump_path   | Sets the dump file path (including the file name). An example is **/var/log/dump/npu_dump.pkl**.  |
 | set_dump_switch | Sets the dump range. This function is disabled by default if not set. The first parameter can be **ON** or **OFF**. To control the range of operators to be dumped, the second and third parameters are required, which are disabled by default.                         |
 | seed_all        | Fixes the random number. Its parameter is the random number seed, which is defaulted to **1234**.                                                                         |
 | register_hook   | Registers the dump callback function. For example, register the accuracy comparison hook using **register_hook(model, acc_cmp_dump)**.                                    |
