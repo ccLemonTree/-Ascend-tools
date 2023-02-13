@@ -298,6 +298,8 @@ parse("./npu_dump.pkl", "21_Torch_batch_normal")
 ```
 
 #### Scenario 3: Overflow/Underflow Detection Analysis (Available Only in NPU Scenarios)
+##### 1. Dump API-level data when an API overflow/underflow is detected.
+
 ```
 from ptdbg_ascend import *
 
@@ -306,15 +308,80 @@ seed_all()
 
 ...
 
-# Register the hook for overflow/underflow detection.  
-# The first parameter is the model object, and the second parameter is the hook function for accuracy comparison dump, which must be set to overflow_check. This function is imported from ptdbg_ascend.  
-# The third parameter is the number of overflow/underflow detection times. For example, if this parameter is set to 3, the training stops when the third overflow/underflow is detected.  
+# Register the hook for overflow/underflow detection.
+# The first parameter is the model object, and the second parameter is the hook function for accuracy comparison dump, which must be set to overflow_check. This function is imported from ptdbg_ascend.
+# The third parameter is the number of overflow/underflow detection times. For example, if it is set to 3, the training stops when the third overflow/underflow is detected.
 
-# Example: Exit after two overflows/underflows are detected.
+# Example: Exit after the second overflow/underflow is detected.
 register_hook(model, overflow_check, overflow_nums=2)
 
 ...
 ```
+##### 2. Dump ACL-level data when an API overflow/underflow is detected.
+```
+from ptdbg_ascend import *
+
+# Fix random numbers at the start position of the main function.
+seed_all()
+
+...
+
+# Register the hook for overflow/underflow detection.
+# The first parameter is the model object, and the second parameter is the hook function for accuracy comparison dump, which must be set to overflow_check. This function is imported from ptdbg_ascend.
+# The third parameter is the number of overflow/underflow detection times. For example, if it is set to 3, the training stops when the third overflow/underflow is detected. By default, this parameter is not set. Once an overflow/underflow is detected, the training stops.
+# The fourth parameter is dump_mode, which controls the mode for dumping the overflow/underflow API. The default value is api. To further dump ACL data, set dump_mode to acl.
+# The fifth parameter is dump_config, which indicates the ACL dump configuration file. When dump_mode is set to acl, this parameter is mandatory. Example: dump_config='/home/xxx/dump.json'
+
+# Example: Exit after one overflow/underflow is detected, and dump data of the overflow/underflow API by the ACL granularity.
+register_hook(model, overflow_check, dump_mode='acl', dump_config='/home/xxx/dump.json')
+
+...
+```
+##### Configuration example of dump.json
+```
+{
+ "dump":
+ {
+         "dump_list":[],
+         "dump_path":"/home/HwHiAiUser/dump/output",
+         "dump_mode":"all",
+         "dump_op_switch":"on"
+ }
+}
+```
+##### dump.json parameters
+| Field              | Remarks                                                                                                |
+|-----------------|---------------------------------------------------------------------------------------------------|
+| dump_list   | Operator model whose data is to be dumped. Leave this parameter empty.                                         |
+| dump_path   | Directory where dump data files are stored in the operating environment. The value can be an absolute path or a relative path. <br>* An absolute path starts with a slash (/), for example, **/home/HwHiAiUser/output**.<br>* A relative path starts with a directory name, for example, **output**. <br>For example, if **dump_path** is set to **/home/HwHiAiUser/output**, the dump data files are generated under the **/home/HwHiAiUser/output** directory in the operating environment. |
+| dump_mode   | Data dump mode. The options as follows:<br>* **output** (default): dumps operator outputs.<br>* **input**: dumps operator inputs.<br>*  **all**: dumps both operator inputs and outputs.|
+| dump_op_switch   | Data dump switch of a single-operator model. The options are as follows: <br>* **off** (default): disables single-operator model dump. <br>* **on**: enables single-operator model dump.|
+
+##### Dump path description
+The collected dump data is generated in the *{dump_path}/{time}/{deviceid}/{model_id}* directory, for example, **/home/HwHiAiUser/output/20200808163566/0/0**.
+```
+├── 20230131172437
+│   └── 1
+│       ├── 0
+│       │   ├── Add.Add.45.0.1675157077183551
+│       │   ├── Cast.trans_Cast_0.31.0.1675157077159449
+│       │   ├── Cast.trans_Cast_5.43.0.1675157077180129
+│       │   ├── MatMul.MatMul.39.0.1675157077172961
+│       │   ├── Mul.Mul.29.0.1675157077155731
+│       │   ├── NPUAllocFloatStatus.NPUAllocFloatStatus.24.0.1675157077145262
+│       │   ├── TransData.trans_TransData_1.33.0.1675157077162791
+│       │   └── TransData.trans_TransData_4.41.0.1675157077176648
+│       ├── 1701737061
+│       │   └── Cast.trans_Cast_2.35.0.1675157077166214
+│       ├── 25
+│       │   └── NPUClearFloatStatus.NPUClearFloatStatus.26.0.1675157077150342
+│       └── 68
+│           └── TransData.trans_TransData_3.37.0.1675157077169473
+```
+##### Precautions
+Principle: Enable the ACL dump mode for the overflow/underflow phase, and execute the overflow/underflow API again and dump its data.
+* For a forward overflow/underflow API, you can accurately execute it again based on the preceding principle to obtain all of its ACL data.  
+* In backward scenarios, due to the torch backward automation mechanism, only loss.backward (backward entry) can be executed again. Therefore, the ACL data of the entire backward process is obtained.
 
 ## Contributions Welcome
 
