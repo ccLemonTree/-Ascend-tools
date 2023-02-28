@@ -9,7 +9,6 @@ from multiprocessing import Pool
 from multiprocessing import Manager
 
 from tqdm import tqdm
-from ais_bench.infer.interface import InferSession, MemorySummary
 from ais_bench.infer.io_oprations import (create_infileslist_from_inputs_list,
                                     create_intensors_from_infileslist,
                                     get_narray_from_files_list,
@@ -235,6 +234,8 @@ def get_args():
     parser.add_argument("--display_all_summary", type=str2bool, default=False, help="display all summary include h2d d2h info")
     parser.add_argument("--warmup_count",  type=check_nonnegative_integer, default=1, help="warmup count before inference")
     parser.add_argument("--dymShape_range", type=str, default=None, help="dynamic shape range, such as --dymShape_range \"data:1,600~700;img_info:1,600-700\"")
+    parser.add_argument("--backend", type=str, default=None, help="backend trtexec")
+    parser.add_argument("--perf", type=str2bool, default=False, help="backend trtexec")
 
     args = parser.parse_args()
 
@@ -275,6 +276,8 @@ def main(args, index=0, msgq=None):
 
     if args.debug == True:
         logger.setLevel(logging.DEBUG)
+
+    from ais_bench.infer.interface import InferSession, MemorySummary
 
     session = init_inference_session(args)
 
@@ -375,8 +378,24 @@ def multidevice_run(args):
     logger.info('summary throughput:{}'.format(sum(tlist)))
     return result
 
+from ais_bench.infer.backends import BackendFactory
+
+def backend_run(args):
+    backend_class = BackendFactory.create_backend(args.backend)
+    backend = backend_class(args)
+    backend.load(args.model)
+    backend.run()
+    perf = backend.get_perf()
+    print("perf info:{}".format(perf))
+
 if __name__ == "__main__":
     args = get_args()
+
+    if args.perf == True:
+        print("debug now call perf_run")
+        backend_run(args)
+        print("debug now call perf_run done")
+        exit(0)
 
     version_check(args)
 
