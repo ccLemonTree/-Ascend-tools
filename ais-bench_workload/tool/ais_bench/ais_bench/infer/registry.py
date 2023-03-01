@@ -71,7 +71,7 @@ def import_all_modules_for_register(module_paths, base_model_name):
 
     global import_errors
 
-    print("lcm debug modelpath:{} base:{}".format(
+    print("debug modelpath:{} base:{}".format(
         module_paths, base_model_name))
 
     modules = []
@@ -87,7 +87,7 @@ def import_all_modules_for_register(module_paths, base_model_name):
     errors = []
     for module in modules:
         try:
-            print("lcm debug modelules:{}".format(module))
+            print("debug modelules:{}".format(module))
             importlib.import_module(module)
         except ImportError as e:
             errors.append((module, e))
