@@ -392,9 +392,7 @@ if __name__ == "__main__":
     args = get_args()
 
     if args.perf == True:
-        print("debug now call perf_run")
         backend_run(args)
-        print("debug now call perf_run done")
         exit(0)
 
     version_check(args)

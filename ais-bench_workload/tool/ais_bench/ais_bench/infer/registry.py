@@ -71,9 +71,6 @@ def import_all_modules_for_register(module_paths, base_model_name):
 
     global import_errors
 
-    print("debug modelpath:{} base:{}".format(
-        module_paths, base_model_name))
-
     modules = []
     for root, dirs, files in os.walk(module_paths):
         for filename in files:
@@ -87,7 +84,6 @@ def import_all_modules_for_register(module_paths, base_model_name):
     errors = []
     for module in modules:
         try:
-            print("debug modelules:{}".format(module))
             importlib.import_module(module)
         except ImportError as e:
             errors.append((module, e))
