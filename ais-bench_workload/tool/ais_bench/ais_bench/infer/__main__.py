@@ -9,6 +9,7 @@ from multiprocessing import Pool
 from multiprocessing import Manager
 
 from tqdm import tqdm
+from ais_bench.infer.interface import InferSession, MemorySummary
 from ais_bench.infer.io_oprations import (create_infileslist_from_inputs_list,
                                     create_intensors_from_infileslist,
                                     get_narray_from_files_list,
@@ -276,8 +277,6 @@ def main(args, index=0, msgq=None):
 
     if args.debug == True:
         logger.setLevel(logging.DEBUG)
-
-    from ais_bench.infer.interface import InferSession, MemorySummary
 
     session = init_inference_session(args)
 
