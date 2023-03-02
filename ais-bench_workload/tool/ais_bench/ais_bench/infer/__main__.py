@@ -218,7 +218,7 @@ def get_args():
     parser.add_argument("--loop", "-l", type=check_positive_integer, default=1, help="the round of the PrueInfer.")
     parser.add_argument("--debug", type=str2bool, default=False, help="Debug switch,print model information")
     parser.add_argument("--device", "-d", type=check_device_range_valid, default=0, help="the NPU device ID to use.valid value range is [0, 255]")
-    parser.add_argument("--dymBatch", type=int, default=0, help="dynamic batch size param，such as --dymBatch 2")
+    parser.add_argument("--dymBatch", type=int, default=0, help="dynamic batch size param, such as --dymBatch 2")
     parser.add_argument("--dymHW", type=str, default=None, help="dynamic image size param, such as --dymHW \"300,500\"")
     parser.add_argument("--dymDims", type=str, default=None, help="dynamic dims param, such as --dymDims \"data:1,600;img_info:1,600\"")
     parser.add_argument("--dymShape", type=str, default=None, help="dynamic shape param, such as --dymShape \"data:1,600;img_info:1,600\"")
@@ -235,6 +235,8 @@ def get_args():
     parser.add_argument("--display_all_summary", type=str2bool, default=False, help="display all summary include h2d d2h info")
     parser.add_argument("--warmup_count",  type=check_nonnegative_integer, default=1, help="warmup count before inference")
     parser.add_argument("--dymShape_range", type=str, default=None, help="dynamic shape range, such as --dymShape_range \"data:1,600~700;img_info:1,600-700\"")
+    parser.add_argument("--backend", type=str, default=None, help="backend trtexec")
+    parser.add_argument("--perf", type=str2bool, default=False, help="backend trtexec")
 
     args = parser.parse_args()
 
@@ -375,8 +377,22 @@ def multidevice_run(args):
     logger.info('summary throughput:{}'.format(sum(tlist)))
     return result
 
+from ais_bench.infer.backends import BackendFactory
+
+def backend_run(args):
+    backend_class = BackendFactory.create_backend(args.backend)
+    backend = backend_class(args)
+    backend.load(args.model)
+    backend.run()
+    perf = backend.get_perf()
+    print("perf info:{}".format(perf))
+
 if __name__ == "__main__":
     args = get_args()
+
+    if args.perf == True:
+        backend_run(args)
+        exit(0)
 
     version_check(args)
 
