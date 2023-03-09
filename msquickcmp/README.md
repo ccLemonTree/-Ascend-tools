@@ -150,7 +150,7 @@ https://www.hiascend.com/document/detail/zh/canncommercial/60RC1/devtools/auxili
 | ------------------------ | ---------------------------------------- | ---- |
 | -m，--model-path          | 模型文件（.pb或.onnx)路径，目前只支持pb模型与onnx模型       | 是    |
 | -om，--offline-model-path | 昇腾AI处理器的离线模型（.om）                        | 是    |
-| -i，--input-path          | 模型的输入数据路径，默认根据模型的input随机生成，多个输入以逗号分隔，例如：/home/input\_0.bin，/home/input\_1.bin | 否    |
+| -i，--input-path          | 模型的输入数据路径，默认根据模型的input随机生成，多个输入以逗号分隔，若精度问题无法复现，建议采用实际输入文件。例如：/home/input\_0.bin，/home/input\_1.bin | 否    |
 | -c，--cann-path           | CANN包安装完后路径，默认为/usr/local/Ascend/ascend-toolkit/latest | 否    |
 | -o，--output-path         | 输出文件路径，默认为当前路径                           | 否    |
 | -s，--input-shape         | 模型输入的shape信息，默认为空，例如input_name1:1,224,224,3;input_name2:3,300,节点中间使用英文分号隔开。input_name必须是转换前的网络模型中的节点名称 | 否    |
