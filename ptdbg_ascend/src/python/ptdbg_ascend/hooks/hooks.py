@@ -378,7 +378,7 @@ def overflow_check(name, **kwargs):
             # clear overflow flag for the next check
             torch_npu._C._clear_overflow_npu()
             if not OverFlowUtil.check_overflow_dump_times(overflow_nums):
-                print_error_log("[overflow {} times]: dump file is saved in '{}'."
+                raise ValueError("[overflow {} times]: dump file is saved in '{}'."
                                 .format(OverFlowUtil.real_overflow_dump_times, os.path.realpath(dump_file_name)))
                 return
 
