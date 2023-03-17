@@ -65,37 +65,6 @@ class NetCompare(object):
             utils.print_error_log("Failed to execute command: %s" % " ".join(msaccucmp_cmd))
             raise AccuracyCompareException(utils.ACCURACY_COMPARISON_INVALID_DATA_ERROR)
 
-    def net_output_compare(self, npu_net_output_data_path, golden_net_output_info):
-        """
-        net_output_compare
-        """
-        if not golden_net_output_info:
-            return
-        npu_dump_file = {}
-        file_index = 0
-        utils.print_info_log("=================================compare Node_output=================================")
-        utils.print_info_log("start to compare the Node_output at now, compare result is:")
-        utils.print_warn_log("The comparison of Node_output may be incorrect in certain scenarios. If the precision"
-                             " is abnormal, please check whether the mapping between the comparison"
-                             " data is correct.")
-        for dir_path, subs_paths, files in os.walk(npu_net_output_data_path):
-            for each_file in sorted(files):
-                if each_file.endswith(".npy"):
-                    npu_dump_file[file_index] = os.path.join(dir_path, each_file)
-                    msaccucmp_cmd = [self.python_version, self.msaccucmp_command_file_path, "compare", "-m",
-                                     npu_dump_file.get(file_index), "-g", golden_net_output_info.get(file_index)]
-                    status, compare_result = self.execute_msaccucmp_command(msaccucmp_cmd, True)
-                    if status == 2 or status == 0:
-                        self.save_net_output_result_to_csv(npu_dump_file.get(file_index),
-                                                           golden_net_output_info.get(file_index),
-                                                           compare_result)
-                        utils.print_info_log("Compare Node_output:{} completely.".format(file_index))
-                    else:
-                        utils.print_error_log("Failed to execute command: %s" % " ".join(msaccucmp_cmd))
-                        raise AccuracyCompareException(utils.ACCURACY_COMPARISON_INVALID_DATA_ERROR)
-                    file_index += 1
-        return
-
     @staticmethod
     def _check_msaccucmp_file(msaccucmp_command_dir_path):
         for file_name in MSACCUCMP_FILE_NAME:
