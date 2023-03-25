@@ -33,7 +33,6 @@ class HOOKModule(nn.Module):
         prefix = ""
         if hasattr(self, "prefix_op_name_"):
             prefix = self.prefix_op_name_
-
         self.register_forward_hook(hook(prefix + "forward"))
         self.register_backward_hook(hook(prefix + "backward"))
 
