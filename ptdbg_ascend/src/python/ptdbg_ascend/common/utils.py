@@ -23,7 +23,11 @@ from datetime import datetime, timezone
 
 import numpy as np
 import torch
-if not torch.cuda.is_available():
+from .globalval_config import *
+if not globalval_mangement.init_flag:
+    globalval_mangement._init()
+    globalval_mangement.set_value('is_gpu',False)
+if globalval_mangement.get_value('is_gpu')==False:
     from torch_npu.utils.device_guard import torch_device_guard as torch_npu_device_guard
 
 
@@ -295,7 +299,7 @@ def format_value(value):
 
 
 def torch_device_guard(func):
-    if torch.cuda.is_available():
+    if globalval_mangement.get_value('is_gpu')==True:
         return func
     # Parse args/kwargs matched torch.device objects
 

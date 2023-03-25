@@ -25,8 +25,13 @@ from .module import HOOKModule
 from ..common.utils import check_file_or_directory_path, add_time_as_suffix, \
     print_error_log, CompareException, Const, format_value, print_info_log, print_warn_log
 from .hooks import make_dump_dirs, get_process_rank 
+from ..common.globalval_config import *
+if not globalval_mangement.init_flag:
+    globalval_mangement._init()
+    globalval_mangement.set_value('is_gpu',False)
 
-if not torch.cuda.is_available():
+
+if globalval_mangement.get_value('is_gpu')==False:
     import torch_npu
     from . import wrap_npu_custom
 
@@ -51,7 +56,8 @@ def initialize_hook(hook):
         if attr_name.startswith("wrap_"):
             setattr(torch._VF, attr_name[5:], getattr(wrap_vf.HOOKVfOP, attr_name))
 
-    if not torch.cuda.is_available():
+    if globalval_mangement.get_value('is_gpu')==False:
+        import torch_npu
         wrap_npu_custom.wrap_npu_ops_and_bind(hook)
         for attr_name in dir(wrap_npu_custom.HOOKNpuOP):
             if attr_name.startswith("wrap_"):
@@ -72,7 +78,7 @@ def register_hook(model, hook, **kwargs):
     make_dump_dirs(rank, pid)
     hook_name = hook.__name__
 
-    if "overflow_check" in hook_name and not torch.cuda.is_available():
+    if "overflow_check" in hook_name and globalval_mangement.get_value('is_gpu')==False:
         if hasattr(torch_npu._C, "_enable_overflow_npu"):
             torch_npu._C._enable_overflow_npu()
             print_info_log("Enable overflow function success.")
@@ -87,7 +93,8 @@ def register_hook(model, hook, **kwargs):
     print_info_log("The {} hook function is successfully mounted to the model.".format(hook_name))
 
     # In NPU scene, clear the overflow flag before overflow detection
-    if not torch.cuda.is_available():
+    if globalval_mangement.get_value('is_gpu')==False:
+        import torch_npu
         torch_npu._C._clear_overflow_npu()
 
     initialize_hook(hook)

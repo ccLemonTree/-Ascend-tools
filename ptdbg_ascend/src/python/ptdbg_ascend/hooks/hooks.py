@@ -24,8 +24,7 @@ import stat
 import numpy as np
 import torch
 
-if not torch.cuda.is_available():
-    import torch_npu
+from ..common.globalval_config import *
 
 from ..common.utils import check_file_or_directory_path, print_error_log, \
     print_warn_log, CompareException, Const, get_time, print_info_log, modify_dump_path
@@ -230,6 +229,13 @@ def seed_all(seed=1234):
     np.random.seed(seed)
     torch.manual_seed(seed)
 
+def is_gpu(value):
+    if not (value==True or value==False):
+        print_warn_log("The input should be True or False. Tre represents GPU, and False represents NPU.")
+    if not globalval_mangement.init_flag: 
+        globalval_mangement._init()
+    globalval_mangement.set_value('is_gpu',value)
+
 def get_process_rank(model):
     print("Rank id is not provided. Trying to get the rank id of the model.")
     try:
@@ -399,12 +405,13 @@ def overflow_check(name, **kwargs):
             return
         if pid != os.getpid():
             return
-        if torch.cuda.is_available():
+        if globalval_mangement.get_value('is_gpu')==True:
             print_warn_log("Overflow detection is not supported in the GPU environment.")
             return
         global backward_init_status
         if backward_init_status or forward_init_status:
             return
+        import torch_npu
         module_name = name
         module.has_overflow = torch_npu._C._check_overflow_npu()
 
@@ -448,6 +455,8 @@ def overflow_check(name, **kwargs):
     def backward_acl_dump():
         global forward_init_status
         global backward_init_status
+        if globalval_mangement.get_value('is_gpu')==False:
+            import torch_npu
         if not forward_init_status and not backward_init_status:
             backward_init_status = True
             torch_npu.npu.init_dump()
