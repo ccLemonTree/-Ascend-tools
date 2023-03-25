@@ -20,6 +20,7 @@ import json
 import multiprocessing
 import os.path
 import sys
+import re 
 
 import numpy as np
 import pandas as pd
@@ -108,10 +109,12 @@ def merge_tensor(tensor_list):
     op_dict["input_struct"] = []
     op_dict["output_struct"] = []
     op_dict["summery"] = []
+    op_dict["stack_info"] = []
 
     for tensor in tensor_list:
         if tensor[0].find("stack_info") != -1:
-            continue
+            op_dict["stack_info"].append(tensor[1])
+            break
         op_dict["op_name"].append(tensor[0])
         if tensor[0].find("input") != -1:
             op_dict["input_struct"].append((tensor[3], tensor[4]))
@@ -124,10 +127,12 @@ def merge_tensor(tensor_list):
     return op_dict
 
 
-def read_op(ops_queue, pkl_file_handle):
+def read_op(ops_queue, pkl_file_handle, stack_mode):
     tensor_list = []
     read_err = False
     read_output_flag = {"last_line": False, "curr_line": False}
+    end_flag = "stack_info" if stack_mode is True else "output"
+
     while True:
         curr_pos = pkl_file_handle.tell()
         tensor_line = pkl_file_handle.readline()
@@ -139,7 +144,7 @@ def read_op(ops_queue, pkl_file_handle):
         if len(tensor_line) != 0:
             tensor_data = json.loads(tensor_line)
             read_output_flag["last_line"] = read_output_flag.get("curr_line")
-            read_output_flag["curr_line"] = True if tensor_data[0].find("output") != -1 else False
+            read_output_flag["curr_line"] = True if tensor_data[0].find(end_flag) != -1 else False
 
         if (read_output_flag.get("last_line") and not read_output_flag.get("curr_line")) \
                 or (len(tensor_line) == 0 and read_output_flag.get("curr_line")):  # end of file scenario
@@ -166,6 +171,9 @@ def match_op(npu_queue, bench_queue, shape_flag):
 
 def get_accuracy(result, n_dict, b_dict, summery_flag):
     index_out = 0
+    npu_stack_info = n_dict.get("stack_info", None)
+    bench_stack_info = b_dict.get("stack_info", None)
+
     for index, n_name in enumerate(n_dict["op_name"]):
         b_name = b_dict["op_name"][index]
         if n_name.find("input") != -1:
@@ -185,6 +193,9 @@ def get_accuracy(result, n_dict, b_dict, summery_flag):
             summery_data = b_dict.get("summery")[index]
             result_item.extend(summery_data)
         result_item.append(err_msg)
+        if npu_stack_info and bench_stack_info and index == 0:
+            result_item.extend(npu_stack_info)
+
         result.append(result_item)
 
 
@@ -304,7 +315,88 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
     return cos_sim, max_abs_err, err_msg
 
 
-def compare(input_parma, output_path, shape_flag=True):
+def check_file_mode(npu_pkl, bench_pkl, stack_mode):
+    npu_pkl_name = os.path.split(npu_pkl)[-1]
+    bench_pkl_name = os.path.split(bench_pkl)[-1]
+    if stack_mode:
+        if not (npu_pkl_name.startswith("api_stack") and bench_pkl_name.startswith("api_stack")):
+            raise Exception("The current file does not contain stack information, please turn off the stack_mode")
+    else:
+        if npu_pkl_name.startswith("api_stack") or bench_pkl_name.startswith("api_stack"):
+            raise Exception("The current file contains stack information, please turn on the stack_mode")
+
+def compare_distributed(npu_dump_dir, bench_dump_dir, **kwargs):
+    def check_and_return_dir_contents(dump_dir, prefix):
+        contents = os.listdir(dump_dir)
+        pattern = re.compile(f'^{prefix}[0-9]+$')
+        for name in contents:
+            match = pattern.match(name)
+            if match is None:
+                msg = (f"dump_dir contains '{name}'. Expected '{prefix}'. This name is not in the format of dump output. "
+                        f"Please check and delete irrelevant files in {dump_dir} and try again.")
+                print_error_log(msg)
+                raise CompareException(CompareException.INVALID_PATH_ERROR)
+        return contents 
+
+    def extract_pkl_and_data_dir(dirname):
+        pids = check_and_return_dir_contents(dirname, 'pid')
+        if len(pids) != 1:
+            msg = ("Multiple pids are detected in one rank. "
+            "This case is not supported by compare_distributed() because "
+            "we do not know the matching of the pids. "
+            "You may manually match the pids and use compare() to compare them. ")
+            raise NotImplementedError(msg)
+        pid = pids[0] 
+        dirname = os.path.join(dirname, pid)
+        pkl_path, dump_data_dir, pkl_name, dump_data_dirname = '', '', '', ''
+        for fname in os.listdir(dirname):
+            full_path = os.path.join(dirname, fname)
+            if os.path.isdir(full_path):
+                dump_data_dir = full_path 
+                dump_data_dirname = fname
+            else:
+                pkl_path = full_path 
+                pkl_name = fname 
+        # Provide robustness on invalid directory inputs
+        if pkl_path == '':
+            print_error_log(f'No file is found in dump dir {dirname}. ')
+            raise CompareException(CompareException.NO_DUMP_FILE_ERROR)
+        if dump_data_dir == '':
+            print_error_log(f'No directory is found in dump dir {dirname}. ')
+            raise CompareException(CompareException.NO_DUMP_FILE_ERROR)
+        name_body, ext = os.path.splitext(pkl_name)
+        pattern = re.compile(f'{name_body}[_0-9]+$')
+        match = pattern.match(dump_data_dirname)
+        if match is None:
+            print_error_log('The names of pkl and directory do not match! '
+                f'Please check the names and remove irrelevant files in {dirname}. ')
+            raise CompareException(CompareException.INVALID_FILE_ERROR)
+        return pkl_path, dump_data_dir 
+
+
+    # get the ranks and match by order
+    npu_ranks = sorted(check_and_return_dir_contents(npu_dump_dir, 'rank'))
+    bench_ranks = sorted(check_and_return_dir_contents(bench_dump_dir, 'rank'))
+    if len(npu_ranks) != len(bench_ranks):
+        print_error_log('The number of ranks in the two runs are different. '
+            'Unable to match the ranks. Please use another folder to compare '
+            'or use compare() api and manually match the ranks.')
+        raise CompareException(CompareException.INVALID_PATH_ERROR)
+    for nr, br in zip(npu_ranks, bench_ranks):  
+        n_dir = os.path.join(npu_dump_dir, nr)
+        b_dir = os.path.join(bench_dump_dir, br)
+        npu_pkl_path, npu_dump_data_dir = extract_pkl_and_data_dir(n_dir)
+        bench_pkl_path, bench_dump_data_dir = extract_pkl_and_data_dir(b_dir)
+        dump_result_param = {
+            'npu_pkl_path': npu_pkl_path,
+            'bench_pkl_path': bench_pkl_path,
+            'npu_dump_data_dir': npu_dump_data_dir,
+            'bench_dump_data_dir': bench_dump_data_dir,
+            'is_print_compare_log':True
+        }
+        compare(dump_result_param, './output', True, suffix=f'_{nr}-{br}', **kwargs)
+
+def compare(input_parma, output_path, shape_flag=True, stack_mode=False, suffix=''):
     try:
         check_file_or_directory_path(input_parma.get("npu_pkl_path"), False)
         check_file_or_directory_path(input_parma.get("bench_pkl_path"), False)
@@ -313,9 +405,10 @@ def compare(input_parma, output_path, shape_flag=True):
         check_file_or_directory_path(output_path, True)
         npu_pkl = open(input_parma.get("npu_pkl_path"), "r")
         bench_pkl = open(input_parma.get("bench_pkl_path"), "r")
+        check_file_mode(npu_pkl.name, bench_pkl.name, stack_mode)
         npu_summary = _get_summery_mode(npu_pkl, input_parma.get("npu_pkl_path"))
         bench_summary = _get_summery_mode(bench_pkl, input_parma.get("bench_pkl_path"))
-        result = compare_process(npu_pkl, bench_pkl, [npu_summary, bench_summary], shape_flag)
+        result = compare_process(npu_pkl, bench_pkl, [npu_summary, bench_summary], shape_flag, stack_mode)
         npu_pkl.close()
         bench_pkl.close()
 
@@ -326,9 +419,11 @@ def compare(input_parma, output_path, shape_flag=True):
         if bench_summary:
             columns.extend(["Bench max", "Bench min", "Bench mean"])
         columns.extend(["Err_message"])
+        if stack_mode:
+            columns.extend(["NPU_Stack_Info"])
         result_df = pd.DataFrame(result, columns=columns)
 
-        file_name = add_time_as_suffix("compare_result")
+        file_name = add_time_as_suffix("compare_result" + suffix)
         file_path = os.path.join(os.path.realpath(output_path), file_name)
         result_df.to_csv(file_path, index=False)
     except CompareException as error:
@@ -370,13 +465,13 @@ def parse(pkl_file, module_name_prefix):
     pkl_handle.close()
 
 
-def compare_process(npu_pkl_handle, bench_pkl_handle, summary_flag, shape_flag):
+def compare_process(npu_pkl_handle, bench_pkl_handle, summary_flag, shape_flag, stack_mode):
     npu_ops_queue = []
     bench_ops_queue = []
     result = []
     while True:
-        npu_file_flag = read_op(npu_ops_queue, npu_pkl_handle)
-        bench_file_flag = read_op(bench_ops_queue, bench_pkl_handle)
+        npu_file_flag = read_op(npu_ops_queue, npu_pkl_handle, stack_mode)
+        bench_file_flag = read_op(bench_ops_queue, bench_pkl_handle, stack_mode)
         if (not npu_file_flag and not bench_file_flag) \
                 or (len(npu_ops_queue) == 0 or len(bench_ops_queue) == 0):
             break
@@ -397,6 +492,7 @@ def _get_summery_mode(pkl_file_handle, file_name):
         print_error_log("dump file {} have empty line!".format(file_name))
         raise CompareException(CompareException.INVALID_DUMP_FILE)
     tensor_data = json.loads(tensor_line)
+    pkl_file_handle.seek(0, 0)
     return isinstance(tensor_data[1], int) and tensor_data[1] <= Const.DUMP_RATIO_MAX
 
 
