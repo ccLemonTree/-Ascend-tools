@@ -8,6 +8,7 @@ class globalval_mangement(object):
 		if globalval_mangement.init_flag:
 			return
 		global _global_dict
+		_global_dict={}
 		globalval_mangement.init_flag=True
 
 	def set_value(key,value):
