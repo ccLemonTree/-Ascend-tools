@@ -78,7 +78,7 @@ def register_hook(model, hook, **kwargs):
     make_dump_dirs(rank, pid)
     hook_name = hook.__name__
 
-    if "overflow_check" in hook_name and globalval_mangement.get_value('is_gpu')==False:
+    if "overflow_check" in hook_name and not globalval_mangement.get_value('is_gpu'):
         import torch_npu
         if hasattr(torch_npu._C, "_enable_overflow_npu"):
             torch_npu._C._enable_overflow_npu()
@@ -94,7 +94,7 @@ def register_hook(model, hook, **kwargs):
     print_info_log("The {} hook function is successfully mounted to the model.".format(hook_name))
 
     # In NPU scene, clear the overflow flag before overflow detection
-    if globalval_mangement.get_value('is_gpu')==False:
+    if not globalval_mangement.get_value('is_gpu'):
         import torch_npu
         torch_npu._C._clear_overflow_npu()
 
