@@ -79,6 +79,7 @@ def register_hook(model, hook, **kwargs):
     hook_name = hook.__name__
 
     if "overflow_check" in hook_name and globalval_mangement.get_value('is_gpu')==False:
+        import torch_npu
         if hasattr(torch_npu._C, "_enable_overflow_npu"):
             torch_npu._C._enable_overflow_npu()
             print_info_log("Enable overflow function success.")
