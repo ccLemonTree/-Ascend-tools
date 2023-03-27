@@ -226,7 +226,7 @@ pip3 install ./ptdbg_ascend/dist/ptdbg_ascend-0.1-py3-none-any.whl --upgrade --f
 | register_hook       | 用于注册dump回调函数，例如：注册精度比对hook：register_hook(model, acc_cmp_dump).                                    |
 | compare             | 比对接口，将GPU/CPU/NPU的dump文件进行比对，第三个参数为存放比对结果的目录；<br/>文件名称基于时间戳自动生成，格式为：compare_result_timestamp.csv. |
 | parse               | (若pkl文件中有)打印特定api接口的堆栈信息、统计数据信息，第一个参数为pkl文件名，第二个参数为要抽取的api接口前缀，例如"Torch_norm_1_forward".          |
-| compare_distributed | 单机多卡场景下的比对，自动检索和匹配对应卡和进程所dump的数据文件，再调用compare做比对。也支持单机单卡使用。                                       |
+| compare_distributed | 单机多卡场景下的比对，自动检索和匹配对应卡和进程所dump的数据文件，再调用compare做比对。也支持单机单卡使用。使用方法见下文场景四。 |
 
 #### 使用说明
 1) seed_all和set_dump_path在训练主函数main一开始就调用，避免随机数固定不全；
@@ -565,6 +565,8 @@ set_overflow_check_switch("OFF")
 ```
 
 具体地说，dump_path下首先产生一个`{dump_name}_{time}`文件夹，其中`dump_name`是所设置dump路径文件名**不包括**扩展名的部分，可以用来提高文件夹辨识度。这个文件夹中会根据实际使用卡的数量产生若干`rank`文件夹。每个`rank`文件夹下会包含以其运行的进程的pid命名的文件夹。
+
+**使用方法** 
 
 1. 为了方便区分不同卡上的进程，调用register_hook时建议传入各自进程所对应的`rank`，比如
 

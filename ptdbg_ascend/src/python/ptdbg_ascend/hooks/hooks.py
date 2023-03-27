@@ -20,6 +20,7 @@ import json
 import os
 import random
 import stat
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -28,7 +29,8 @@ if not torch.cuda.is_available():
     import torch_npu
 
 from ..common.utils import check_file_or_directory_path, print_error_log, \
-    print_warn_log, CompareException, Const, get_time, print_info_log, modify_dump_path
+    print_warn_log, CompareException, Const, get_time, print_info_log, modify_dump_path, \
+    get_time_sync_with_tempfile
 from .backward import Backward
 
 DumpCount = 0
@@ -249,14 +251,14 @@ def seed_all(seed=1234):
     torch.manual_seed(seed)
 
 def get_process_rank(model):
-    print("Rank id is not provided. Trying to get the rank id of the model.")
+    print_info_log("Rank id is not provided. Trying to get the rank id of the model.")
     try:
         device = next(model.parameters()).device 
     except StopIteration:
-        print('There is no parameter in the model. Fail to get rank id.')
+        print_warn_log('There is no parameter in the model. Fail to get rank id.')
         return 0
     if device.type == 'cpu':
-        print("Warning: the debugger is unable to get the rank id. "
+        print_warn_log("Warning: the debugger is unable to get the rank id. "
             "This may cause the dumpped data to be corrupted in the "
             "case of DDP. Transfer the model to npu or gpu before "
             "register_hook() to avoid this warning.")
@@ -270,18 +272,10 @@ def make_dump_dirs(rank, pid):
         dump_file_name_body, _ = os.path.splitext(dump_file_name)
     else:
         dump_root_dir, dump_file_name, dump_file_name_body = './', 'dummy.pkl', ''
-    time = get_time()
+    time = get_time_sync_with_tempfile(dump_root_dir)
     time_dir = os.path.join(dump_root_dir, dump_file_name_body + '_' + str(time))
-    if rank == 0 and not os.path.exists(time_dir): # add rank==0 to prevent repeated mkdir
-        os.mkdir(time_dir)
-    while not os.path.exists(time_dir): # wait for rank 0 process to create timedir
-        pass 
-    rank_dir = os.path.join(time_dir, 'rank' + str(rank))
-    if not os.path.exists(rank_dir):
-        os.mkdir(rank_dir)
-    pid_dir = os.path.join(rank_dir, 'pid' + str(pid))
-    if not os.path.exists(pid_dir):
-        os.mkdir(pid_dir)
+    pid_dir = os.path.join(time_dir, f'rank{rank}', f'pid{pid}')
+    Path(pid_dir).mkdir(parents=True, exist_ok=True)
     DumpUtil.dump_dir = pid_dir 
     DumpUtil.set_dump_path(os.path.join(pid_dir, dump_file_name))
 
@@ -303,7 +297,7 @@ def _set_dump_switch4api_list(name):
 def dump_stack_info(name_template, dump_file):
     stack_str = []
     for (_, path, line, func, code, _) in inspect.stack()[3:]:
-        stack_line = [path, str(line), func, code[0].strip()]
+        stack_line = [path, str(line), func, code[0].strip() if code else code]
         stack_str.append(stack_line)
     _dump_tensor_completely(stack_str, name_template.format("stack_info"), dump_file)
 
@@ -454,10 +448,7 @@ def overflow_check(name, **kwargs):
                 "Overflow_info_{}_{}.pkl".format(get_time(), OverFlowUtil.real_overflow_dump_times))
             stack_str = []
             for (_, path, line, func, code, _) in inspect.stack()[3:]:
-                if code:
-                    stack_line = [path, str(line), func, code[0].strip()]
-                else:
-                    stack_line = [path, str(line), func, code]
+                stack_line = [path, str(line), func, code[0].strip() if code else code]
                 stack_str.append(stack_line)
             dump_overflow(module_name, stack_str, in_feat, out_feat, dump_file_name)
 
