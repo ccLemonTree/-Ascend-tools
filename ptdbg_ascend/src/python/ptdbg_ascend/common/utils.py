@@ -18,9 +18,11 @@ import collections
 import os
 import subprocess
 import sys
+import re
 import time
 from datetime import datetime, timezone
-
+from tempfile import NamedTemporaryFile
+from filelock import FileLock
 import numpy as np
 import torch
 if not torch.cuda.is_available():
@@ -46,6 +48,7 @@ class Const:
     FLOAT_EPSILON = np.finfo(float).eps
     NAN = 'NaN'
     SUPPORT_DUMP_MODE = ['api', 'acl']
+    TEMPFILE_PREFIX = '.__ptdbg_please_delete'
 
     # dump mode
     ALL = "all"
@@ -285,10 +288,34 @@ def get_data_len_by_shape(shape):
 def add_time_as_suffix(name):
     return '{}_{}.csv'.format(name, time.strftime("%Y%m%d%H%M%S", time.localtime(time.time())))
 
-
 def get_time():
     return datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
 
+def find_time_file(tempdir, prefix):
+    st = re.compile(prefix)
+    for filename in os.listdir(tempdir)
+        match = st.match(filename)
+        if match:
+            return filename
+    return None
+
+def get_time_sync_with_tempfile(dump_root_dir):
+    lock = FileLock(".ptdbg_time_lock")
+    lock.acquire()
+    time_filename = find_time_file(dump_root, Const.TEMPFILE_PREFIX)
+    if time_filename:
+        # read timestr from time_filename 
+        path = os.path.join(dump_root_dir, time_filename)
+        with open(path, 'r') as f:
+            timestr = f.read()
+            f.seek(0)
+    else:
+        f = NamedTemporaryFile('w+t', dir=dump_root_dir, prefix=Const.TEMPFILE_PREFIX)
+        timestr = str(get_time())
+        f.write(timestr)
+        f.seek(0)
+    lock.release()
+    return timestr 
 
 def format_value(value):
     return '{:.6f}'.format(value)
