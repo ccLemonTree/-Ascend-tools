@@ -183,12 +183,12 @@ class AicoreErrorParser:
             output_param["addr"] = output_info[4]
             output_params.append(output_param)
         
-        aic_info_workspace_regex = r"\[AIC_INFO\]\sworkspace_bytes:(.*?)"
+        aic_info_workspace_regex = r"\[AIC_INFO\]\sworkspace_bytes|workspace_size:(.*?)"
         aic_info_workspace_ret = re.findall(aic_info_workspace_regex, aic_info, re.M)
         if len(aic_info_workspace_ret) == 0:
-            utils.print_warn_log(f"Failed to get {aic_info_workspace_regex}")
+            utils.print_warn_log(f"Failed to get {aic_info_workspace_regex} from [AIC_INFO].")
         elif len(aic_info_workspace_ret[0]) == 0:
-            utils.print_info_log(f"Failed to get {aic_info_workspace_regex}")
+            utils.print_info_log(f"Failed to get {aic_info_workspace_regex}.")
             workspace = "0"
         else:
             workspace = aic_info_workspace_ret[0][0]
@@ -458,8 +458,8 @@ class AicoreErrorParser:
         if err_pc != "":
             cce_code_num = self._read_decompile_file(decompile_file, err_pc, info)
             # cce to tbe code number
-            if os.path.exists(loc_json_file) is False:
-                utils.print_warn_log(f"file {loc_json_file} not exist.")
+            if not os.path.exists(loc_json_file) or os.stat(loc_json_file).st_size is 0:
+                utils.print_warn_log(f"file {loc_json_file} not exist or file is empty.")
                 return True
             self._read_loc_json_file(loc_json_file, cce_code_num, info)
         return True

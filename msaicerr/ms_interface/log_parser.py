@@ -60,7 +60,7 @@ class LogParser:
         return result
 
     def get_op_info(self: any) -> tuple:
-        aicore_err_cmd = ['grep', 'thers is an aicore error|there is an aivec error exception', '-inrE', 
+        aicore_err_cmd = ['grep', 'thers is an aicore error|there is an .*aivec.* error exception', '-inrE', 
                           self.collect_plog_path]
         aicore_err_regexp = r"(\d+-\d+-\d+-\d+:\d+:\d+\.\d+\.\d+).+?device\((\d+)\),.*?core id is (\d+)," \
                             r"\s+error code = (\S+),.*?pc start:\s(\S+),\scurrent:\s(\S+),\svec error info:\s(\S+)," \
