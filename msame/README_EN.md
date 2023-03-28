@@ -39,6 +39,8 @@ Set environment variables. The following is an example only. Replace **/home/HwH
 **export DDK\_PATH=/home/HwHiAiUser/Ascend/ascend-toolkit/latest**
 **export NPU\_HOST\_LIB=/home/HwHiAiUser/Ascend/ascend-toolkit/latest/runtime/lib64/stub**
 
+pay attention,When configuring the {NPU_HOST_LIB} environment variable, you need to use the *.so library in the "runtime/lib64/stub" directory to ensure that when compiling an application based on the AscendCL interface, it does not depend on other components (such as Driver) of the *.so library, after successful compilation, when running the application, the system back to the LD_LIBRARY_PATH environment variable lookup," Ascend-cann-toolkit installs the *.so library in the directory /runtime/lib64" directory and automatically links to the *.so libraries of other components it depends on.
+
 Go to the **msame** directory:
 
 ```
