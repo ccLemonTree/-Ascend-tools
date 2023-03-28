@@ -1,11 +1,4 @@
 # Aicore Error分析工具
-## 概述
-在执行训练发现AI Core error问题时，使用AI Core Error Analyzer工具可以自动快速准确地收集定位AI Core Error问题所需的关键信息，提升开发者对AI Core Error的排查效率。
-
-## 约束
-- 该工具当前不支持在容器中部署使用。
-- 命令行部署该工具仅支持本地分析使用，即部署该工具的环境应该和日志所在环境为同一环境。
-- 暂不支持推理场景。
 
 ## 前置条件
 1. 进行模型训练时，发现了AI Core Error问题。
@@ -13,10 +6,23 @@
 3. 使用AI Core Error分析工具解析问题。
 
 ## 工具使用方法
-1. 获取npucollector收集的tar包，例如gatherv2_aicerr.tar.gz
-2. 调用本工具解析，解析指令：
-```python3 msaicerr.py -f gatherv2_aicerr.tar.gz```
+
+1. 获取asys工具收集文件夹路径，例如：/home/root/asys_output_20230328160000000
+2. 调用本工具解析，以默认安装路径为例，解析指令：
+```
+cd /usr/local/Ascend/latest/tools
+python3 msaicerr.py -p /home/root/asys_output_20230328160000000
+```
+注：可以使用命令：`python3 msaicerr.py -h`，查看具体参数的含义。
 3. 针对aicore error，会生成相应的info.txt，开发者可根据info.txt进行异常分析。
+
+## 概述
+在执行训练发现AI Core error问题时，使用AI Core Error Analyzer工具可以自动快速准确地收集定位AI Core Error问题所需的关键信息，提升开发者对AI Core Error的排查效率。
+
+## 约束
+- 该工具当前不支持在容器中部署使用。
+- 命令行部署该工具仅支持本地分析使用，即部署该工具的环境应该和日志所在环境为同一环境。
+- 暂不支持推理场景。
 
 ## 问题分析和定位
 本程序运行完毕，会打印Write summary xxxx/info.txt, 用户可以直接通过info.txt文件进行问题分析和定位。
@@ -32,8 +38,6 @@ task id      : 3
 stream id    : 1
 node name    : L2Loss
 kernel name  : te_l2loss_0a9b2632fc2241e91c70b5a3ed5df7a95ba5024113b21f413c84e2bbb8171102_1
-op address   : 0x120040026000
-args address : 
 
 ***********************2. AICERROR code***********************
 # 本环节为aicore错误码以及代表的错误信息
