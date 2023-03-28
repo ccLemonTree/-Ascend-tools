@@ -32,8 +32,6 @@ task id      : 3
 stream id    : 1
 node name    : L2Loss
 kernel name  : te_l2loss_0a9b2632fc2241e91c70b5a3ed5df7a95ba5024113b21f413c84e2bbb8171102_1
-op address   : 0x120040026000
-args address : 
 
 ***********************2. AICERROR code***********************
 # 本环节为aicore错误码以及代表的错误信息
