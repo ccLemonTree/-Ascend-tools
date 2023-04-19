@@ -479,6 +479,16 @@ def dump_overflow(module_name, stack_str, in_feat, out_feat, dump_file):
         _dump_tensor_completely(in_feat, name_template.format("output"), dump_file)
         _dump_tensor_completely(out_feat, name_template.format("input"), dump_file)
 
+def check_data_overflow(x):
+    if isinstance(x, (tuple, list)) and x:
+        for i, item in enumerate(x):
+            res = check_data_overflow(item)
+            if res == True:
+                return True
+    else:
+        if isinstance(x, torch,Tensor) and x.numel() != 0:
+            return torch.isfinite(x).any() or torch.isnan(x).any()
+    return False:
 
 def overflow_check(name, **kwargs):
     if DumpUtil.dump_path:
@@ -504,7 +514,11 @@ def overflow_check(name, **kwargs):
         if backward_init_status or forward_init_status:
             return
         module_name = name
-        module.has_overflow = torch_npu._C._check_overflow_npu()
+        soc_version = utils.get_soc_version()
+        if soc_version < 220:
+            module.has_overflow = torch_npu._C._check_overflow_npu()
+        elif soc_version >=220 and dump_mode == 'INFNAN':
+            module.has_overflow = check_data_overflow(out_feat)
         if not module.has_overflow:
             if hasattr(module, 'input_args'):
                 del module.input_args
