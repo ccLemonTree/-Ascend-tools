@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import shutil
+import torch_npu.npu.utils as utils
 
 try:
     import torch_npu
@@ -483,6 +484,15 @@ def dump_overflow(module_name, stack_str, in_feat, out_feat, dump_file):
         _dump_tensor_completely(in_feat, name_template.format("output"), dump_file)
         _dump_tensor_completely(out_feat, name_template.format("input"), dump_file)
 
+def check_data_overflow(x):
+    tensor_max = torch._C._VariableFunctionsClass.max(x).cpu().detach().float().numpy().tolist()
+    tensor_min = torch._C._VariableFunctionsClass.min(x).cpu().detach().float().numpy().tolist()
+    if tensor_max == float('inf') or tensor_max == float('-inf') or tensor_min == float('inf') or tensor_min == float('-inf'):
+        return True
+    elif tensor_max == float('nan') or tensor_min == float('nan'):
+        return True
+    else:
+        return False
 
 def overflow_check(name, **kwargs):
     if DumpUtil.dump_path:
@@ -508,7 +518,11 @@ def overflow_check(name, **kwargs):
         if backward_init_status or forward_init_status:
             return
         module_name = name
-        module.has_overflow = torch_npu._C._check_overflow_npu()
+        soc_version = utils.get_soc_version()
+        if soc_version < 220:
+            module.has_overflow = torch_npu._C._check_overflow_npu()
+        elif soc_version >=220 and dump_mode == 'INFNAN':
+            module.has_overflow = check_data_overflow(out_feat)
         if not module.has_overflow:
             if hasattr(module, 'input_args'):
                 del module.input_args
