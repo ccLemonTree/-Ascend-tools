@@ -81,7 +81,7 @@ class Summary(object):
         self.infodict['pid'] = os.getpid()
 
         # logger.debug("infer finish (ms) summary:{}".format(self.infodict))
-        logger.info("-----------------Performance Summary------------------")
+        logger.info("-----------------Performance Summary-------------------------------------------------------------------------------------------------------------")
         if display_all_summary == True:
             logger.info("H2D_latency (ms): min = {0}, max = {1}, mean = {2}, median = {3}, percentile({4}%) = {5}"
                         .format(h2d_latency.min, h2d_latency.max, h2d_latency.mean, h2d_latency.median, scale,
@@ -95,7 +95,7 @@ class Summary(object):
                                 d2h_latency.percentile))
         logger.info("throughput 1000*batchsize.mean({})/NPU_compute_time.mean({}): {}".format(
             batchsize, npu_compute_time.mean, throughput))
-        logger.info("------------------------------------------------------")
+        logger.info("-----------------------------------------------------------------------------------------------------------------------------------------------")
 
         if output_prefix is not None:
             with open(output_prefix + "_summary.json", 'w') as f:
