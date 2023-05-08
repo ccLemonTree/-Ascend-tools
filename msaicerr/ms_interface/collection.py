@@ -130,7 +130,7 @@ class Collection:
             for node_name in self.node_name_list:
                 find_path_cmd = ['find', self.report_path, '-name',
                                  f"*.{node_name.replace('/', '_').replace('.', '_')}.*"]
-                regexp = r"[_\.\-/0-9a-zA-Z]{1,}"
+                regexp = r"[_\.\-/0-9a-zA-Z.]{1,}"
                 dump_file_list = utils.get_inquire_result(find_path_cmd, regexp)
                 if not dump_file_list:
                     utils.print_warn_log(f"The {node_name} file path cannot be found in {self.report_path}.")
