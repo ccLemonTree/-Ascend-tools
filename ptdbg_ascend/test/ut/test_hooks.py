@@ -27,3 +27,33 @@ class TestUtilsMethods(unittest.TestCase):
         hooks.set_dump_switch("ON", mode="list", scope=scope_list)
         self.assertEqual(dump_util.dump_switch_mode, "list")
         self.assertEqual(dump_util.dump_switch_scope, scope_list)
+
+    def test_set_dump_switch_mode_is_range(self):
+        scope_list = ["Tensor_permute_1_forward", "Tensor_transpose_3_forward"]
+        dump_util = hooks.DumpUtil
+        hooks.set_dump_switch("ON", mode="range", scope=scope_list)
+        self.assertEqual(dump_util.dump_switch_mode, "range")
+        self.assertEqual(dump_util.dump_switch_scope, scope_list)
+
+    def test_set_dump_switch_mode_is_stack(self):
+        scope_list = ["Tensor_abs_1_forward", "Tensor_transpose_3_forward"]
+        dump_util = hooks.DumpUtil
+        hooks.set_dump_switch("ON", mode="stack", scope=scope_list)
+        self.assertEqual(dump_util.dump_switch_mode, "stack")
+        self.assertEqual(dump_util.dump_switch_scope, scope_list)
+
+    def test_set_dump_switch_mode_is_api_list(self):
+        api_list = ["Transpose", "Relu", "triu"]
+        lower_api_list = ["transpose", "relu", "triu"]
+        dump_util = hooks.DumpUtil
+        hooks.set_dump_switch("ON", mode="api_list", api_list=api_list)
+        self.assertEqual(dump_util.dump_switch_mode, "acl")
+        self.assertEqual(dump_util.dump_switch_scope, lower_api_list)
+
+    def test_set_dump_switch_mode_is_acl(self):
+        scope_list = ["Tensor_transpose_3_backward"]
+        replace_scope = ["Tensor_transpose_3_forward"]
+        dump_util = hooks.DumpUtil
+        hooks.set_dump_switch("ON", mode="acl", scope=scope_list)
+        self.assertEqual(dump_util.dump_switch_mode, "acl")
+        self.assertEqual(dump_util.dump_switch_scope, replace_scope)
