@@ -535,6 +535,19 @@ def dump_overflow(module_name, stack_str, in_feat, out_feat, dump_file):
         _dump_tensor_completely(in_feat, name_template.format("output"), dump_file)
         _dump_tensor_completely(out_feat, name_template.format("input"), dump_file)
 
+def check_data_overflow(x):
+    if isinstance(x, (tuple, list)) and x:
+        for i, item in enumerate(x):
+            check_data_overflow(item)
+    else:
+            if isinstance(x, torch.Tensor) and x.numel() != 0:
+                tensor_max = torch._C._VariableFunctionsClass.max(x).cpu().detach().float().numpy().tolist()
+                tensor_min = torch._C._VariableFunctionsClass.min(x).cpu().detach().float().numpy().tolist()
+                    return True
+                elif tensor_max != tensor_max or tensor_min != tensor_min:
+                    return True
+                else:
+                    return False
 
 def overflow_check(name, **kwargs):
     if DumpUtil.dump_path:
@@ -561,6 +574,10 @@ def overflow_check(name, **kwargs):
             return
         module_name = name
         module.has_overflow = torch_npu._C._check_overflow_npu()
+        if hasattr(torch_npu._C, '_npu_is_support_inf_nan') and torch_npu._C._npu_is_support_inf_nan() and dump_mode == 'INFNAN':
+            module.has_overflow = check_data_overflow(out_feat)
+        else:
+            module.has_overflow = torch_npu._C._check_overflow_npu()
         if not module.has_overflow:
             if hasattr(module, 'input_args'):
                 del module.input_args
