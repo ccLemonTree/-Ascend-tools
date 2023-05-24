@@ -47,8 +47,8 @@ class TestUtilsMethods(unittest.TestCase):
         lower_api_list = ["transpose", "relu", "triu"]
         dump_util = hooks.DumpUtil
         hooks.set_dump_switch("ON", mode="api_list", api_list=api_list)
-        self.assertEqual(dump_util.dump_switch_mode, "acl")
-        self.assertEqual(dump_util.dump_switch_scope, lower_api_list)
+        self.assertEqual(dump_util.dump_switch_mode, "api_list")
+        self.assertEqual(dump_util.dump_api_list, lower_api_list)
 
     def test_set_dump_switch_mode_is_acl(self):
         scope_list = ["Tensor_transpose_3_backward"]

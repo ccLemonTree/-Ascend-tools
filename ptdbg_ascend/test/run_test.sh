@@ -31,7 +31,7 @@ run_ut() {
 
 main() {
     clean
-    if [ $1 == "clean" ]; then
+    if [ "$1"x == "clean"x ]; then
       return 0
     fi
 
