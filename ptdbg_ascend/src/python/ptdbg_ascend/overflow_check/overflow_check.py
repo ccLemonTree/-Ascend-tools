@@ -28,6 +28,10 @@ def check_overflow_environment(pid):
         return False
     return True
 
+        if hasattr(torch_npu._C, '_npu_is_support_inf_nan') and torch_npu._C._npu_is_support_inf_nan() and dump_mode == 'INFNAN':
+            module.has_overflow = check_data_overflow(out_feat)
+        else:
+            module.has_overflow = torch_npu._C._check_overflow_npu()
 
 def overflow_check(name, **kwargs):
     if DumpUtil.dump_path:
@@ -45,7 +49,10 @@ def overflow_check(name, **kwargs):
         if not check_overflow_environment(pid):
             return
         module_name = name
-        module.has_overflow = torch_npu._C._check_overflow_npu()
+        if hasattr(torch_npu._C, '_npu_is_support_inf_nan') and torch_npu._C._npu_is_support_inf_nan():
+            module.has_overflow = check_data_overflow(out_feat)
+        else:
+            module.has_overflow = torch_npu._C._check_overflow_npu()
         if not module.has_overflow:
             if hasattr(module, 'input_args'):
                 del module.input_args
