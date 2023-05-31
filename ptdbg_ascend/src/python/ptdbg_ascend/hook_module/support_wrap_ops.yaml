@@ -17,7 +17,6 @@
 
 functional:
   - conv1d
-  - conv2d
   - conv3d
   - conv_transpose1d
   - conv_transpose2d
@@ -666,7 +665,6 @@ torch:
   - combinations
   - constant_pad_nd
   - conv1d
-  - conv2d
   - conv3d
   - conv_tbc
   - conv_transpose1d
