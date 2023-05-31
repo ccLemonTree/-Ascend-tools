@@ -27,8 +27,8 @@ import pandas as pd
 
 from ..advisor.advisor import Advisor
 from ..common.utils import check_file_or_directory_path, add_time_as_suffix, \
-    print_error_log, CompareException, Const, CompareConst, format_value
-
+    print_error_log, CompareException, Const, CompareConst, format_value, \
+    print_warn_log
 
 def correct_data(result):
     if result == CompareConst.NAN:
@@ -301,7 +301,9 @@ def _save_cmp_result(idx, cos_result, max_err_result, err_msg, result_path, lock
 
 
 def check_accuracy(cos, max_abs_err):
-    if cos in [CompareConst.NAN, CompareConst.SHAPE_UNMATCH, CompareConst.DTYPE_UNMATCH]:
+    if cos == CompareConst.SHAPE_UNMATCH:
+        return CompareConst.ACCURACY_CHECK_UNMATCH
+    if cos == CompareConst.NAN:
         return CompareConst.ACCURACY_CHECK_YES
     if float(cos) < CompareConst.COS_THRESHOLD and float(max_abs_err) > CompareConst.MAX_ABS_ERR_THRESHOLD:
         return CompareConst.ACCURACY_CHECK_NO
@@ -328,7 +330,10 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
     if n_value.shape != b_value.shape:
         return CompareConst.SHAPE_UNMATCH, CompareConst.SHAPE_UNMATCH, "Shape of NPU and bench Tensor do not match. Skipped."
     if n_value.dtype != b_value.dtype:
-        return CompareConst.DTYPE_UNMATCH, CompareConst.DTYPE_UNMATCH, "Dtype of NPU and bench Tensor do not match. Skipped."
+        print_warn_log("Dtype of NPU and bench Tensor do not match:{}".format(op_name))
+        err_msg = " Dtype of NPU and bench Tensor do not match."
+    else:
+        err_msg = ""
     n_value = n_value.reshape(-1).astype(float)
     b_value = b_value.reshape(-1).astype(float)
     err_msg = ""
