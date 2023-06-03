@@ -208,7 +208,7 @@ class AicoreErrorParser:
             tiling_data = None
         else:
             if tiling_data_ret[0].startswith("0x"):
-                temp_tiling_data = tiling_data_ret[0].replace(" 0x", "")[2:-1]
+                temp_tiling_data = tiling_data_ret[0].replace(" 0x", "").replace("0x", "").strip()
                 tiling_data = bytes.fromhex(temp_tiling_data)
             else:
                 tiling_data = bytes(tiling_data_ret[0], 'utf-8')
