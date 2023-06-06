@@ -94,7 +94,6 @@ def json_dump_condition(prefix):
         backward_threading_id = cur_threading_id
     return (Const.BACKWARD in prefix and backward_threading_id == cur_threading_id) or 'forward' in prefix
 
-
 def dump_tensor(x, prefix, dump_step, dump_file_name):
     global data_info
     if isinstance(x, (tuple, list)) and x:
@@ -148,10 +147,10 @@ def dump_stack_info(name_template, dump_file):
 
 
 def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
-    if Const.BACKWARD in name_template:
+    if Const.BACKWARD in name_template and DumpUtil.dump_mode != Const.FORWARD:
         dump_tensor(out_feat, name_template.format("input"), dump_step, dump_file)
         dump_tensor(in_feat, name_template.format("output"), dump_step, dump_file)
-    else:
+    elif Const.BACKWARD not in name_template and DumpUtil.dump_mode != Const.BACKWARD:
         dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
         dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
 
