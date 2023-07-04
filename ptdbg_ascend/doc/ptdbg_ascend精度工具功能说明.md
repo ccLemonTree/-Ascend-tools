@@ -782,10 +782,36 @@ PyTorch训练场景的精度问题分析建议参考以下思路进行精度比�
 * dump_mode="acl"场景下，会增加npu的内存消耗，请谨慎开启。
 * 部分API存在调用嵌套关系，比如functional.batch_norm实际调用torch.batch_norm，该场景会影响acl init初始化多次，导致功能异常。
 
-### 单机多卡场景精度比对
-精度工具单机多卡场景下的精度比对步骤与单机单卡场景完全一致，请参见“**单机单卡场景精度比对**”章节。唯一不同的是精度比对时需要使用“compare_distributed”函数进行比对，如下示例：
+### 单机多卡/多机多卡场景精度比对
+精度工具单机多卡场景下的精度比对步骤与单机单卡场景一致（参见“**单机单卡场景精度比对**”章节），只是在步骤中需要留意一些注意事项。
 
-假设NPU dump npy数据目录为npu_dump/dump_conv2d_v1.0，GPU dump npy数据目录为gpu_dump/dump_conv2d_v1.0。
+**set_dump_path注意事项**
+
+单机多卡一般为多进程，须保证每个进程都正确调用set_dump_path，或把set_dump_path插入到import语句后，如：
+
+```python
+from ptdbg_ascend import *
+seed_all()
+set_dump_path('./dump_resnet')
+```
+
+如此可保证set_dump_path在每个进程都被调用。
+
+**register_hook注意事项**
+
+register_hook需要在set_dump_path之后调用，也需要在每个进程上被调用，建议在搬运模型数据到卡之后调用。识别方法如下：
+
+- 找到训练代码中遍历epoch的for循环或遍历数据集的for循环，把register_hook放到循环开始前即可。
+- 找到训练代码中调用DDP或者DistributedDataParallel的代码行，把register_hook放到该代码行所在的代码块之后。
+- 若代码中均无以上两种情况，需要保证register_hook在模型定义之后插入，并配置rank参数。rank参数获取rank_id请参见“**[rank_id获取方法](https://gitee.com/ascend/tools/tree/master/ptdbg_ascend/doc/rank_id获取方法.md)**”。
+
+**存盘数据注意事项**
+
+多卡场景下每张卡上的数据都会存到当前机器上，因而存盘数据会随卡数增长。如果磁盘空间不足或想减少存盘数据量，可以减少batchsize或者修改dump 模式来dump指定范围的api。
+
+多卡精度比对时使用“compare_distributed”函数进行比对更加方便，如下示例：
+
+假设NPU dump 目录为npu_dump/dump_conv2d_v1.0，GPU dump 目录为gpu_dump/dump_conv2d_v1.0，两个文件夹下应有rank文件夹，个数相同，且不包含其他无关文件。
 
 1. 创建比对脚本，例如compare_distributed.py，拷贝如下代码。
 
@@ -800,27 +826,7 @@ PyTorch训练场景的精度问题分析建议参考以下思路进行精度比�
    python3 compare_distributed.py
    ```
 
-两次运行须用相同数量的卡，传入`compare_distributed`的两个文件夹下须有相同个数的rank文件夹，且不包含其他无关文件，否则将无法比对。
 
-**单机多卡set_dump_path注意事项**
-
-单机多卡一般为多进程，须保证每个进程都正确调用set_dump_path，或把set_dump_path插入到import语句后，如：
-
-```python
-from ptdbg_ascend import *
-seed_all()
-set_dump_path('./dump_resnet')
-```
-
-如此可保证set_dump_path在每个进程都被调用。
-
-**单机多卡register_hook注意事项**
-
-register_hook需要在set_dump_path之后调用，也需要在每个进程上被调用，建议在搬运模型数据到卡之后调用。识别方法如下：
-
-- 找到训练代码中遍历epoch的for循环或遍历数据集的for循环，把register_hook放到循环开始前即可。
-- 找到训练代码中调用DDP或者DistributedDataParallel的代码行，把register_hook放到该代码行所在的代码块之后。
-- 若代码中均无以上两种情况，需要保证register_hook在模型定义之后插入，并配置rank参数。rank参数获取rank_id请参见“**[rank_id获取方法](https://gitee.com/ascend/tools/tree/master/ptdbg_ascend/doc/rank_id获取方法.md)**”。
 
 ### NPU vs NPU精度比对
 对于NPU vs NPU场景，是针对同一模型，进行迭代（模型、API版本升级或设备硬件升级）时存在的精度下降问题，对比相同模型在迭代前后版本的API计算数值，进行问题定位。
