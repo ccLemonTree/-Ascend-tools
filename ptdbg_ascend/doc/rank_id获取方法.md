@@ -26,7 +26,7 @@ Local rank is: 7
 那么将该环境变量作为rank传参即可自动获取到rank_id，如：
 
 ```python
-register_hook(model, acc_cmp_dump, rank=os.environ.get('LOCAL_RANK')
+register_hook(model, acc_cmp_dump, rank=os.environ.get('LOCAL_RANK'))
 ```
 
 ## **通过命令行参数获取**
