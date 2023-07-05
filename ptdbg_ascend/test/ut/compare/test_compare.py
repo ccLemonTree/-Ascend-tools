@@ -24,7 +24,7 @@ class TestCompareFunctions(unittest.TestCase):
         noop_path = 'noop.path'
         self.assertRaises(FileNotFoundError, read_dump_path, noop_path)
     
-    def check_file_or_directory_path_when_file_is_invalid(self):
+    def test_check_file_or_directory_path_when_file_is_invalid(self):
         npu_pkl, npu_dump = 'noop.path', '../resources/compare/npu_dump.pkl'
         self.assertRaises(CompareException, check_file_or_directory_path, npu_pkl, False)
         self.assertRaises(CompareException, check_file_or_directory_path, npu_dump, True)
