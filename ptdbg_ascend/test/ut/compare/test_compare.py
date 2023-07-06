@@ -31,15 +31,15 @@ class TestCompareFunctions(unittest.TestCase):
     
     def test_check_compare_param_when_param_invalid(self):
         self.assertRaises(CompareException, check_compare_param, input_parma=['not a dict'],
-                output_path='', stack_mode=True, auto_analyze=False, suffix='')
+                output_path='', stack_mode=True, auto_analyze=False, fuzzy_match=False)
         self.assertRaises(CompareException, check_compare_param, input_parma={},
-                output_path=233, stack_mode=True, auto_analyze=False, suffix='')
+                output_path=233, stack_mode=True, auto_analyze=False, fuzzy_match=False)
         self.assertRaises(CompareException, check_compare_param, input_parma={},
-                output_path='', stack_mode=3, auto_analyze=False, suffix='')
+                output_path='', stack_mode=3, auto_analyze=False, fuzzy_match=False)
         self.assertRaises(CompareException, check_compare_param, input_parma={},
-                output_path='', stack_mode=True, auto_analyze=[], suffix='')
+                output_path='', stack_mode=True, auto_analyze=[], fuzzy_match=False)
         self.assertRaises(CompareException, check_compare_param, input_parma={},
-                output_path='', stack_mode=True, auto_analyze=False, suffix=False)
+                output_path='', stack_mode=True, auto_analyze=False, fuzzy_match='')
 
 if __name__ == '__main__':
     unittest.main()
