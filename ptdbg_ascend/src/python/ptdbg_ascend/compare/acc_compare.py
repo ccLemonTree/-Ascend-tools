@@ -399,14 +399,6 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
         b_value = np.load(os.path.join(input_parma.get("bench_dump_data_dir"), npu_bench_name_list[1] + ".npy"))
     except IOError as error:
         return CompareConst.NAN, CompareConst.NAN, "Dump file:{} not found.".format(error.filename)
-    n_inf_nan = np.isnan(n_value) | np.isinf(n_value)
-    b_inf_nan = np.isnan(b_value) | np.isinf(b_value)
-    if np.any(n_inf_nan) or np.any(b_inf_nan):
-        if np.array_equal(n_inf_nan, b_inf_nan):
-            n_value = np.where(n_inf_nan, 0, n_value)
-            b_value = np.where(b_inf_nan, 0, b_value)
-        else:
-            return CompareConst.NAN, CompareConst.NAN, "Accuracy exception due to mismatch in inf/nan positions."
     if len(n_value.shape) == 0:
         if n_value.dtype == bool:
             n_value = n_value.astype(float)
@@ -425,6 +417,16 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
     n_value = n_value.reshape(-1).astype(float)
     b_value = b_value.reshape(-1).astype(float)
     err_msg = ""
+    
+    n_inf_nan = np.isinf(n_value) | np.isnan(n_value)
+    b_inf_nan = np.isinf(b_value) | np.isnan(b_value)
+    if np.any(n_inf_nan) or np.any(b_inf_nan):
+        if np.array_equal(n_inf_nan, b_inf_nan):
+            n_value[n_inf_nan] = 0
+            b_value[b_inf_nan] = 0
+        else:
+            return CompareConst.NAN, CompareConst.NAN, "The position of inf/nan in NPU and bench Tensor do not match."
+
     cos_sim, message = cosine_similarity(n_value, b_value)
     err_msg += message
     max_abs_err, _ = get_max_abs_err(n_value, b_value)
