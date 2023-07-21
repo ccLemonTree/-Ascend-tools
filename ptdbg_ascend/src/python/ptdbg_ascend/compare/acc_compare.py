@@ -425,7 +425,7 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
             n_value[n_inf_nan] = 0
             b_value[b_inf_nan] = 0
         else:
-            return CompareConst.NAN, CompareConst.NAN, "The position of inf/nan in NPU and bench Tensor do not match."
+            return float('-inf'), float('inf'), "The position of inf/nan in NPU and bench Tensor do not match."
 
     cos_sim, message = cosine_similarity(n_value, b_value)
     err_msg += message
