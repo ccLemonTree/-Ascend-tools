@@ -142,7 +142,7 @@ def set_dump_switch(switch, mode=Const.ALL, scope=[], api_list=[], filter_switch
         check_mode_valid(mode)
         assert switch in ["ON", "OFF"], "Please set dump switch with 'ON' or 'OFF'."
         assert filter_switch in ["ON", "OFF"], "Please set filter_switch with 'ON' or 'OFF'."
-        assert dump_mode in ["all", "forward", "backward"], "Please set dump_mode with 'all' or 'forward' or 'backward'."
+        assert dump_mode in ["all", "forward", "backward", "input", "output"], "Please set dump_mode with 'all' or 'forward' or 'backward' or 'input' or 'output'."
         if mode == Const.RANGE:
             assert len(scope) == 2, "set_dump_switch, scope param set invalid, it's must be [start, end]."
         if mode == Const.LIST:
