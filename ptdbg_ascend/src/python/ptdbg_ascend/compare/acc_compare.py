@@ -418,12 +418,16 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
     b_value = b_value.reshape(-1).astype(float)
     err_msg = ""
     
-    n_inf_nan = np.isinf(n_value) | np.isnan(n_value)
-    b_inf_nan = np.isinf(b_value) | np.isnan(b_value)
-    if np.any(n_inf_nan) or np.any(b_inf_nan):
-        if np.array_equal(n_inf_nan, b_inf_nan):
-            n_value[n_inf_nan] = 0
-            b_value[b_inf_nan] = 0
+    n_inf = np.isinf(n_value)
+    n_nan = np.isnan(n_value)
+    b_inf = np.isinf(b_value) 
+    b_nan = np.isnan(b_value)
+    if np.any(n_inf) or np.any(b_inf) or np.any(n_nan) or np.any(b_nan):
+        if np.array_equal(n_inf, b_inf) and np.array_equal(n_nan, b_nan):
+            n_value[n_inf] = 0
+            n_value[n_nan] = 0
+            b_value[b_inf] = 0
+            b_value[b_nan] = 0
         else:
             return float('-inf'), float('inf'), "The position of inf/nan in NPU and bench Tensor do not match."
 
