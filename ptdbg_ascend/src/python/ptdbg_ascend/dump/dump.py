@@ -147,6 +147,12 @@ def dump_stack_info(name_template, dump_file):
                 elif DumpUtil.dump_mode == Const.BACKWARD and "backward" in prefix:
                     json.dump([prefix, stack_str], f)
                     f.write('\n')
+                elif DumpUtil.dump_mode == 'input' and "input" in prefix:
+                    json.dump([prefix, stack_str], f)
+                    f.write('\n')
+                elif DumpUtil.dump_mode == 'output' and "output" in prefix:
+                    json.dump([prefix, stack_str], f)
+                    f.write('\n')
                 elif DumpUtil.dump_mode == Const.ALL:
                     json.dump([prefix, stack_str], f)
                     f.write('\n')
@@ -157,11 +163,21 @@ def dump_stack_info(name_template, dump_file):
 
 def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
     if Const.BACKWARD in name_template and DumpUtil.dump_mode != Const.FORWARD:
-        dump_tensor(out_feat, name_template.format("input"), dump_step, dump_file)
-        dump_tensor(in_feat, name_template.format("output"), dump_step, dump_file)
+        if DumpUtil.dump_mode == 'input':
+            dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
+        elif DumpUtil.dump_mode == 'output':
+            dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
+        else:
+            dump_tensor(out_feat, name_template.format("input"), dump_step, dump_file)
+            dump_tensor(in_feat, name_template.format("output"), dump_step, dump_file)
     elif Const.BACKWARD not in name_template and DumpUtil.dump_mode != Const.BACKWARD:
-        dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
-        dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
+        if DumpUtil.dump_mode == 'input':
+            dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
+        elif DumpUtil.dump_mode == 'output':
+            dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
+        else:
+            dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
+            dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
 
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
