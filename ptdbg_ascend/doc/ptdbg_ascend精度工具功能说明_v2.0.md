@@ -34,7 +34,7 @@ ptdbg_ascend工具的原理及安装请参见《[PyTorch精度工具](https://gi
 
 本章节主要介绍通过ptdbg_ascend工具进行精度比对和分析，主要使用“**CPU或GPU及NPU精度数据dump**”和“**CPU或GPU与NPU精度数据比对**”章节中介绍的ptdbg_ascend工具接口。
 
-### 单机单卡场景精度比对
+### 单卡场景精度比对
 
 **精度分析建议**
 
@@ -179,9 +179,11 @@ PyTorch训练场景的精度问题分析建议参考以下思路进行精度比�
 * dump_mode="acl"场景下，会增加npu的内存消耗，请谨慎开启。
 * 部分API存在调用嵌套关系，比如functional.batch_norm实际调用torch.batch_norm，该场景会影响acl init初始化多次，导致功能异常。
 
-### 单机多卡场景精度比对
+### 多卡场景精度比对
 
-精度工具单机多卡场景下的精度比对步骤与单机单卡场景完全一致，请参见“**单机单卡场景精度比对**”章节。唯一不同的是精度比对时需要使用“compare_distributed”函数进行比对，如下示例：
+精度工具支持多卡场景的精度比对，多卡场景的dump步骤与单卡场景完全一致，请参见“**单卡场景精度比对**”章节，不同的是多卡数据精度比对时需要使用“compare_distributed”函数进行比对。如下示例：
+
+说明：多机多卡场景需要每个设备单独执行比对操作。
 
 假设NPU dump npy数据目录为npu_dump/dump_conv2d_v1.0，GPU dump npy数据目录为gpu_dump/dump_conv2d_v1.0。
 
@@ -200,9 +202,9 @@ PyTorch训练场景的精度问题分析建议参考以下思路进行精度比�
 
 两次运行须用相同数量的卡，传入`compare_distributed`的两个文件夹下须有相同个数的rank文件夹，且不包含其他无关文件，否则将无法比对。
 
-**单机多卡set_dump_path注意事项**
+**多卡set_dump_path注意事项**
 
-单机多卡一般为多进程，须保证每个进程都正确调用set_dump_path，或把set_dump_path插入到import语句后，如：
+多卡一般为多进程，须保证每个进程都正确调用set_dump_path，或把set_dump_path插入到import语句后，如：
 
 ```python
 from ptdbg_ascend import *
@@ -212,7 +214,7 @@ set_dump_path('./dump_resnet')
 
 如此可保证set_dump_path在每个进程都被调用。
 
-**单机多卡register_hook注意事项**
+**多卡register_hook注意事项**
 
 register_hook需要在set_dump_path之后调用，也需要在每个进程上被调用，建议在搬运模型数据到卡之后调用。识别方法如下：
 
@@ -224,7 +226,7 @@ register_hook需要在set_dump_path之后调用，也需要在每个进程上被
 
 对于NPU vs NPU场景，是针对同一模型，进行迭代（模型、API版本升级或设备硬件升级）时存在的精度下降问题，对比相同模型在迭代前后版本的API计算数值，进行问题定位。
 
-一般情况下迭代涉及NPU自定义算子，因此，可以仅dump NPU自定义算子进行比对。比对精度问题分析请参见“**单机单卡场景精度比对**”章节。
+一般情况下迭代涉及NPU自定义算子，因此，可以仅dump NPU自定义算子进行比对。比对精度问题分析请参见“**单卡场景精度比对**”章节。
 
 工具当前支持dump NPU自定义算子如下：
 
@@ -302,7 +304,7 @@ register_hook需要在set_dump_path之后调用，也需要在每个进程上被
      ...
      ```
 
-     单机多卡使用时各卡单独计算溢出次数。
+     多卡使用时各卡单独计算溢出次数。
 
    - 示例2：dump指定API的ACL级别溢出数据
 
@@ -377,12 +379,13 @@ register_hook需要在set_dump_path之后调用，也需要在每个进程上被
 
 - 工具性能：dump数据量较小时（小于5G），参考dump速度0.1GB/s；dump数据量较大时，参考dump速度0.2GB/s。
   推荐环境配置：独占环境，CPU核心数192，固态硬盘（IO速度参考：固态硬盘 > 500MB/s，机械硬盘60 ~ 170MB/s）。
-  
+
   用户环境性能弱于标准约束或非独占使用的比对速度酌情向下浮动。Dump速度的计算方式：Dump数据量/(单个step添加Dump耗时-原始单个step耗时）。
 
 ### 约束
+
 - 进行CPU或GPU数据dump时，请安装torch包而非torch_npu包，避免工具无法识别使用场景，导致失败。
-  
+
 - TASK_QUEUE_ENABLE环境变量会导致API下发和执行异步进行，因此在ACL dump前需要将TASK_QUEUE_ENABLE关闭，即export TASK_QUEUE_ENABLE=0。
 
 - 不建议在PyTorch训练脚本中同时添加dump接口和性能数据采集（如Ascend PyThon Profiler）接口，二者可能相互影响导致数据不准确。
@@ -472,7 +475,7 @@ torch.nn.functional.dropout(input, p = 0)
 
 **功能说明**
 
-设置dump数据目录。建议在seed_all函数之后调用且需要保证训练进程能够调用该函数；单机多卡时须保证每个进程都能调用该函数。
+设置dump数据目录。建议在seed_all函数之后调用且需要保证训练进程能够调用该函数；多卡时须保证每个进程都能调用该函数。
 
 dump操作必选。
 
@@ -557,7 +560,7 @@ register_hook(model, hook, overflow_nums=overflow_nums, dump_mode=dump_mode, dum
 
   dump执行时会在set_dump_path的fpath参数指定的目录下生成ptdbg_dump_{version}目录，保存溢出数据。
 
-  单机多卡场景时，需要检测到至少有一张卡溢出次数达到overflow_nums时，训练结束。
+  多卡场景时，需要检测到至少有一张卡溢出次数达到overflow_nums时，训练结束。
 
   仅支持NPU环境。
 
@@ -575,7 +578,7 @@ register_hook(model, hook, overflow_nums=overflow_nums, dump_mode=dump_mode, dum
 
 **功能说明**
 
-设置dump范围。建议在register_hook函数之后的脚本内任意位置插入，但进行精度问题排查建议参照“场景化示例 > 单机单卡场景精度比对”章节的顺序，先从第一个迭代开始的位置调用并dump整网数据。
+设置dump范围。建议在register_hook函数之后的脚本内任意位置插入，但进行精度问题排查建议参照“场景化示例 > 单卡场景精度比对”章节的顺序，先从第一个迭代开始的位置调用并dump整网数据。
 
 dump操作必选。
 
@@ -669,7 +672,7 @@ set_dump_switch可配置多中dump模式，示例如下：
   ```
 
   配置filter_switch="OFF"同时也可以配置mode、scope和api_list，除dump ACL级别数据。
-  
+
 - 示例8：仅保存dump的数据文件名包含“backward”的反向.npy文件
 
   ```python
@@ -835,15 +838,15 @@ dump结果目录结构示例如下：
 
 * dump目录：目录下为npy格式的dump数据。
 
-   npy文件保存的前缀和PyTorch对应关系如下
+  npy文件保存的前缀和PyTorch对应关系如下
 
-   | 前缀       | Torch模块           |
-   | ---------- | ------------------- |
-   | Tensor     | torch.Tensor        |
-   | Torch      | torch               |
-   | Functional | torch.nn.functional |
-   | NPU        | NPU亲和算子         |
-   | VF         | torch._VF           |
+  | 前缀       | Torch模块           |
+  | ---------- | ------------------- |
+  | Tensor     | torch.Tensor        |
+  | Torch      | torch               |
+  | Functional | torch.nn.functional |
+  | NPU        | NPU亲和算子         |
+  | VF         | torch._VF           |
 
 当set_dump_switch配置mode参数（例如：mode="api_stack" ）时，dump结果的文件名会添加api_stack前缀，dump结果如下：
 
@@ -863,17 +866,17 @@ register_hook设置了overflow_check时，检测API溢出，dump结果的文件�
 
 - 本节主要介绍CPU或GPU与NPU精度数据比对的函数以及示例。
 
-- 比对函数均通过单独创建精度比对脚本执行，可支持单机单卡和单机多卡场景的精度数据比对。
+- 比对函数均通过单独创建精度比对脚本执行，可支持单卡和多卡场景的精度数据比对。
 
 - 工具性能：比对数据量较小时（参考值单份文件小于10GB），参考比对速度0.1GB/s；比对数据量较大时，参考比对速度0.3GB/s。
   推荐环境配置：独占环境，CPU核心数192，固态硬盘（IO速度参考：固态硬盘 > 500MB/s，机械硬盘60 ~ 170MB/s）。
-  
+
   用户环境性能弱于标准约束或非独占使用的比对速度酌情向下浮动。比对速度的计算方式：两份比对文件大小/比对耗时。
 
 ### 约束
 
 - NPU自研API，在CPU或GPU若没有对应的API，该API的dump数据不比对。
-  
+
 - NPU与CPU或GPU的计算结果误差可能会随着模型的执行不断累积，最终会出现同一个API因为输入的数据差异较大而无法比对的情况。
 
 - CPU或GPU与NPU中两个相同的API会因为调用次数不同导致无法比对或比对到错误的API，不影响整体运行，该API忽略。
@@ -882,7 +885,7 @@ register_hook设置了overflow_check时，检测API溢出，dump结果的文件�
 
 **功能说明**
 
-将CPU或GPU与NPU的dump文件进行比对，支持单机单卡和单机多卡，可同时比对多卡的dump数据。可自动检索和匹配对应卡和进程所dump的数据文件，再调用compare进行比对。单机单卡时与compare函数二选一。
+将CPU或GPU与NPU的dump文件进行比对，支持单卡和多卡，可同时比对多卡的dump数据。多机场景需要每个设备单独执行比对操作。可自动检索和匹配对应卡和进程所dump的数据文件，再调用compare进行比对。单机单卡时与compare函数二选一。
 
 **函数原型**
 
@@ -979,7 +982,7 @@ parse("./npu_dump/ptdbg_dump_v2.0/rank0/dump.pkl", "Torch_batch_normal_1_forward
 
 ### 计算精度评价指标
 
-PyTorch精度比对是以CPU或GPU的计算结果为标杆，计算Cosine（余弦相似度）和MaxAbsError（最大绝对误差），根据这两个结果判断API在运行时是否存在精度问题。
+PyTorch精度比对是以CPU或GPU的计算结果为标杆，计算Cosine（余弦相似度）和MaxAbsErr（最大绝对误差），根据这两个结果判断API在运行时是否存在精度问题。
 
 计算精度评价指标：
 
