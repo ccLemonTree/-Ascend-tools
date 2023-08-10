@@ -24,7 +24,7 @@ import subprocess
 import sys
 import time
 import glob
-import pickle
+import json
 from datetime import datetime, timezone
 from functools import wraps
 
@@ -268,14 +268,14 @@ def check_compare_param(input_parma, output_path, stack_mode=False, auto_analyze
     return npu_pkl, bench_pkl
 
 def merge_pkls(pkl_path):
-    pkl_files = sorted(glob.glob(pkl_path + "/*[0-9].pkl"))
-    merged_data = []
-    for file in pkl_files:
-        with open(file, 'rb') as f:
-            merged_data.extend(pickle.load(f))
-    merged_pkl_path = pkl_path + "/merged.pkl"
-    with open(merged_pkl_path, 'wb') as f:
-        pickle.dump(merged_data, f)
+    pkl_files = sorted(glob.glob(pkl_path + "/*[0-9].pkl"), key=lambda x: int(re.findall(r'\d+', os.path.basename(x))[0]))
+    merged_pkl_path = pkl_path + "/dump.pkl"
+    with open(merged_pkl_path, 'w') as f:
+        for file in pkl_files:
+            with open(file, 'r') as fh:
+                json.dump(json.load(fh), f)
+            # os.remove(file)
+            f.write('\n')
     return open(merged_pkl_path, 'r')
 
 def check_file_or_directory_path(path, isdir=False):
