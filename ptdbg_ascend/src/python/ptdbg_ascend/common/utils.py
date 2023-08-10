@@ -260,8 +260,12 @@ def check_compare_param(input_parma, output_path, stack_mode=False, auto_analyze
     check_file_or_directory_path(input_parma.get("npu_dump_data_dir"), True)
     check_file_or_directory_path(input_parma.get("bench_dump_data_dir"), True)
     check_file_or_directory_path(output_path, True)
-    npu_pkl = merge_pkls(input_parma.get("npu_pkl_path"))
-    bench_pkl = merge_pkls(input_parma.get("bench_pkl_path"))
+    if stack_mode==False:
+        npu_pkl = merge_pkls(input_parma.get("npu_pkl_path"))
+        bench_pkl = merge_pkls(input_parma.get("bench_pkl_path"))
+    else:
+        npu_pkl=open(os.path.join(input_parma.get("npu_pkl_path"),"api_stack_dump.pkl"),"r")
+        bench_pkl=open(os.path.join(input_parma.get("bench_pkl_path"),"api_stack_dump.pkl"),"r")
     check_file_mode(npu_pkl.name, bench_pkl.name, stack_mode)
     _check_pkl(npu_pkl, input_parma.get("npu_pkl_path"))
     _check_pkl(bench_pkl, input_parma.get("bench_pkl_path"))
