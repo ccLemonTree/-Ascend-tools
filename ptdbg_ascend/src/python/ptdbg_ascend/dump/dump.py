@@ -119,7 +119,11 @@ def dump_tensor(x, prefix, dump_step, dump_file_name):
 
 
 def dump_data(dump_file_name, dump_step, prefix, data_info):
-    with os.fdopen(os.open(dump_file_name, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR),
+    file_count = 0
+    base_name, ext = os.path.splitext(dump_file_name)
+    while os.path.exists(f"{base_name}_{file_count}{ext}"):
+        file_count += 1
+    with os.fdopen(os.open(f"{base_name}_{file_count}{ext}", os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR),
                    "a") as f:
         if json_dump_condition(prefix):
             output_path = os.path.join(DumpUtil.dump_data_dir, f'{prefix}.npy')
