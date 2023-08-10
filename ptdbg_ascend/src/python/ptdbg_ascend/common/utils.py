@@ -278,7 +278,7 @@ def merge_pkls(pkl_path):
         for file in pkl_files:
             with open(file, 'r') as fh:
                 json.dump(json.load(fh), f)
-            # os.remove(file)
+            os.remove(file)
             f.write('\n')
     return open(merged_pkl_path, 'r')
 
