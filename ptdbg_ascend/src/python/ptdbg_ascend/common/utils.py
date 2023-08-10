@@ -23,6 +23,8 @@ import stat
 import subprocess
 import sys
 import time
+import glob
+import pickle
 from datetime import datetime, timezone
 from functools import wraps
 
@@ -253,18 +255,28 @@ def check_compare_param(input_parma, output_path, stack_mode=False, auto_analyze
     if not isinstance(auto_analyze, bool):
         print_error_log("Params auto_analyze only support True or False.")
         raise CompareException(CompareException.INVALID_PARAM_ERROR)
-    check_file_or_directory_path(input_parma.get("npu_pkl_path"), False)
-    check_file_or_directory_path(input_parma.get("bench_pkl_path"), False)
+    check_file_or_directory_path(input_parma.get("npu_pkl_path"), True)
+    check_file_or_directory_path(input_parma.get("bench_pkl_path"), True)
     check_file_or_directory_path(input_parma.get("npu_dump_data_dir"), True)
     check_file_or_directory_path(input_parma.get("bench_dump_data_dir"), True)
     check_file_or_directory_path(output_path, True)
-    npu_pkl = open(input_parma.get("npu_pkl_path"), "r")
-    bench_pkl = open(input_parma.get("bench_pkl_path"), "r")
+    npu_pkl = merge_pkls(input_parma.get("npu_pkl_path"))
+    bench_pkl = merge_pkls(input_parma.get("bench_pkl_path"))
     check_file_mode(npu_pkl.name, bench_pkl.name, stack_mode)
     _check_pkl(npu_pkl, input_parma.get("npu_pkl_path"))
     _check_pkl(bench_pkl, input_parma.get("bench_pkl_path"))
     return npu_pkl, bench_pkl
 
+def merge_pkls(pkl_path):
+    pkl_files = sorted(glob.glob(pkl_path + "/*[0-9].pkl"))
+    merged_data = []
+    for file in pkl_files:
+        with open(file, 'rb') as f:
+            merged_data.extend(pickle.load(f))
+    merged_pkl_path = pkl_path + "/merged.pkl"
+    with open(merged_pkl_path, 'wb') as f:
+        pickle.dump(merged_data, f)
+    return open(merged_pkl_path, 'r')
 
 def check_file_or_directory_path(path, isdir=False):
     """
