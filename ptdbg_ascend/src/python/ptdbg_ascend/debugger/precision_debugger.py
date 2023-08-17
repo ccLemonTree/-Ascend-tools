@@ -1,4 +1,5 @@
 import os
+import torch
 from ..common.utils import Const, make_dump_path_if_not_exists, print_error_log, print_info_log
 from ..dump.dump import DumpUtil, acc_cmp_dump, write_to_disk
 from ..dump.utils import set_dump_path, set_dump_switch_print_info, generate_dump_path_str, \
@@ -13,29 +14,28 @@ from .debugger_config import DebuggerConfig
 class PrecisionDebugger:
     first_start = True
     hook_func = None
+    iter_num = 0
 
-    # 提供两种使用方式：逐个传参和构造config后传config，看哪种使用方式更受欢迎，之后只保留一种
-    def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], config=None):
-        if config is None:
-            if dump_path is None or hook_name is None:
-                err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
-                                when config is not provided."
-                raise Exception(err_msg)
-            self.config = DebuggerConfig(dump_path, hook_name, rank, step)
-        else:
-            self.config = config
-            print_info_log("Debugger gets config, it will override preceding arguments.")
 
-        self.configure_hook = self.get_configure_hook(config.hook_name)
+    def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], enable_dataloader=True):
+        if dump_path is None or hook_name is None:
+            err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
+                            when config is not provided."
+            raise Exception(err_msg)
+        self.config = DebuggerConfig(dump_path, hook_name, rank, step)
+
+        self.configure_hook = self.get_configure_hook(self.config.hook_name)
         self.configure_hook()
-        DumpUtil.target_iter = config.step
-        DumpUtil.target_rank = config.rank
-        make_dump_path_if_not_exists(config.dump_path)
-        set_dump_path(config.dump_path)
-        if config.hook_name == "overflow_check":
+        DumpUtil.target_iter = self.config.step
+        DumpUtil.target_rank = self.config.rank
+        make_dump_path_if_not_exists(self.config.dump_path)
+        set_dump_path(self.config.dump_path)
+        if self.config.hook_name == "overflow_check":
             PrecisionDebugger.hook_func = overflow_check
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
+        if enable_dataloader:
+            torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
     def get_configure_hook(self, hook_name):
         if hook_name == "dump":
@@ -84,3 +84,29 @@ class PrecisionDebugger:
         dump_path_str = generate_dump_path_str()
         set_dump_switch_print_info("OFF", DumpUtil.dump_switch_mode, dump_path_str)
         write_to_disk()
+
+    @classmethod
+    def step(cls):
+        cls.iter_num += 1
+        if cls.iter_num in DumpUtil.target_iter:
+            set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
+            cls.start()
+        else:
+            cls.stop()
+
+    @staticmethod
+    def incr_iter_num_maybe_exit():
+        if PrecisionDebugger.iter_num in DumpUtil.target_iter:
+            PrecisionDebugger.start()
+        elif PrecisionDebugger.iter_num > DumpUtil.target_iter:
+            raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter_range))
+        else:
+            PrecisionDebugger.stop()
+        PrecisionDebugger.iter_num += 1    
+    
+def iter_tracer(func):
+    def func_wrapper(*args, **kwargs):
+        print('in wrapper')
+        DumpUtil.incr_iter_num_maybe_exit()
+        return func(*args, **kwargs)
+    return func_wrapper
