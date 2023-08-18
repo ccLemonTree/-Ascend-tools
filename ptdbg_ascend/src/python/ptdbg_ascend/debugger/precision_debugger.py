@@ -15,6 +15,7 @@ class PrecisionDebugger:
     first_start = True
     hook_func = None
     iter_num = 0
+    config = None
 
 
     def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], enable_dataloader=True):
@@ -22,15 +23,15 @@ class PrecisionDebugger:
             err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
                             when config is not provided."
             raise Exception(err_msg)
-        self.config = DebuggerConfig(dump_path, hook_name, rank, step)
+        PrecisionDebugger.config = DebuggerConfig(dump_path, hook_name, rank, step)
 
-        self.configure_hook = self.get_configure_hook(self.config.hook_name)
+        self.configure_hook = self.get_configure_hook(PrecisionDebugger.config.hook_name)
         self.configure_hook()
-        DumpUtil.target_iter = self.config.step
-        DumpUtil.target_rank = self.config.rank
-        make_dump_path_if_not_exists(self.config.dump_path)
-        set_dump_path(self.config.dump_path)
-        if self.config.hook_name == "overflow_check":
+        DumpUtil.target_iter = PrecisionDebugger.config.step
+        DumpUtil.target_rank = PrecisionDebugger.config.rank
+        make_dump_path_if_not_exists(PrecisionDebugger.config.dump_path)
+        set_dump_path(PrecisionDebugger.config.dump_path)
+        if PrecisionDebugger.config.hook_name == "overflow_check":
             PrecisionDebugger.hook_func = overflow_check
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
@@ -58,7 +59,7 @@ class PrecisionDebugger:
         elif mode == 'acl' and 'backward' in scope and backward_input:
             set_backward_input(backward_input)
 
-    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=1):
+    def configure_overflow_dump(self, mode=None, acl_config=None, overflow_nums=1):
         if mode == "acl":
             DumpUtil.dump_switch_mode = mode
             DumpUtil.dump_config = acl_config
@@ -69,7 +70,7 @@ class PrecisionDebugger:
         else:
             raise ValueError("overflow_nums must be int")
 
-    @classmethod
+    @classmethod 
     def start(cls):
         if cls.first_start:
             register_hook_core(cls.hook_func)
@@ -92,14 +93,18 @@ class PrecisionDebugger:
             set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
             cls.start()
         else:
-            cls.stop()
+            cls.stop()  
 
     @staticmethod
     def incr_iter_num_maybe_exit():
         if PrecisionDebugger.iter_num in DumpUtil.target_iter:
+            # dump_dir = os.path.join(DumpUtil.dump_path, "step{}".format(DumpUtil.target_iter))
+            # make_dump_path_if_not_exists(dump_dir)
+            # set_dump_path(dump_dir)
             PrecisionDebugger.start()
-        elif PrecisionDebugger.iter_num > DumpUtil.target_iter:
-            raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter_range))
+        elif PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
+            PrecisionDebugger.stop()
+            raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
         else:
             PrecisionDebugger.stop()
         PrecisionDebugger.iter_num += 1    
@@ -107,6 +112,7 @@ class PrecisionDebugger:
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
         print('in wrapper')
-        DumpUtil.incr_iter_num_maybe_exit()
-        return func(*args, **kwargs)
+        result = func(*args, **kwargs)
+        PrecisionDebugger.incr_iter_num_maybe_exit()
+        return result
     return func_wrapper
