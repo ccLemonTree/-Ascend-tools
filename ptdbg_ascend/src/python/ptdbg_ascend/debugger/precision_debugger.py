@@ -59,7 +59,7 @@ class PrecisionDebugger:
         elif mode == 'acl' and 'backward' in scope and backward_input:
             set_backward_input(backward_input)
 
-    def configure_overflow_dump(self, mode=None, acl_config=None, overflow_nums=1):
+    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=1):
         if mode == "acl":
             DumpUtil.dump_switch_mode = mode
             DumpUtil.dump_config = acl_config
@@ -70,7 +70,7 @@ class PrecisionDebugger:
         else:
             raise ValueError("overflow_nums must be int")
 
-    @classmethod 
+    @classmethod
     def start(cls):
         if cls.first_start:
             register_hook_core(cls.hook_func)
@@ -90,24 +90,25 @@ class PrecisionDebugger:
     def step(cls):
         cls.iter_num += 1
         if cls.iter_num in DumpUtil.target_iter:
-            set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
+            # set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
             cls.start()
         else:
-            cls.stop()  
+            cls.stop()
 
     @staticmethod
     def incr_iter_num_maybe_exit():
         if PrecisionDebugger.iter_num in DumpUtil.target_iter:
-            # dump_dir = os.path.join(DumpUtil.dump_path, "step{}".format(DumpUtil.target_iter))
-            # make_dump_path_if_not_exists(dump_dir)
-            # set_dump_path(dump_dir)
+            dump_dir=os.path.join(os.path.dirname(DumpUtil.dump_path), "step{}".format(PrecisionDebugger.iter_num))
+            make_dump_path_if_not_exists(dump_dir)
+            # set_dump_path(os.path.join(dump_dir))
+            set_dump_path(dump_dir)
             PrecisionDebugger.start()
         elif PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
             PrecisionDebugger.stop()
             raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
         else:
             PrecisionDebugger.stop()
-        PrecisionDebugger.iter_num += 1    
+        PrecisionDebugger.iter_num += 1
     
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
