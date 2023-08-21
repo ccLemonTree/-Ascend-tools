@@ -182,6 +182,12 @@ def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     dump_file = DumpUtil.get_dump_path()
+    from ..debugger.precision_debugger import PrecisionDebugger
+    dump_dir, dump_filename = os.path.split(dump_file)
+    dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
+    if not os.path.exists(dump_dir):
+        os.makedirs(dump_dir)
+    dump_file = os.path.join(dump_dir, dump_filename)
     dump_file = modify_dump_path(dump_file, DumpUtil.dump_switch_mode)
     _set_dump_switch4api_list(name)
     if DumpUtil.get_dump_switch():

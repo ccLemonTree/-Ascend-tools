@@ -98,10 +98,6 @@ class PrecisionDebugger:
     @staticmethod
     def incr_iter_num_maybe_exit():
         if PrecisionDebugger.iter_num in DumpUtil.target_iter:
-            dump_dir=os.path.join(os.path.dirname(DumpUtil.dump_path), "step{}".format(PrecisionDebugger.iter_num))
-            make_dump_path_if_not_exists(dump_dir)
-            # set_dump_path(os.path.join(dump_dir))
-            set_dump_path(dump_dir)
             PrecisionDebugger.start()
         elif PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
             PrecisionDebugger.stop()
