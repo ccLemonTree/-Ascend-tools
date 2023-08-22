@@ -13,26 +13,23 @@ from .debugger_config import DebuggerConfig
 class PrecisionDebugger:
     first_start = True
     hook_func = None
+    iter_num = 0
+    config = None
 
-    # 提供两种使用方式：逐个传参和构造config后传config，看哪种使用方式更受欢迎，之后只保留一种
-    def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], config=None):
-        if config is None:
-            if dump_path is None or hook_name is None:
-                err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
-                                when config is not provided."
-                raise Exception(err_msg)
-            self.config = DebuggerConfig(dump_path, hook_name, rank, step)
-        else:
-            self.config = config
-            print_info_log("Debugger gets config, it will override preceding arguments.")
+    def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], enable_dataloader=True):
+        if dump_path is None or hook_name is None:
+            err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
+                            when config is not provided."
+            raise Exception(err_msg)
+        PrecisionDebugger.config = DebuggerConfig(dump_path, hook_name, rank, step)
 
-        self.configure_hook = self.get_configure_hook(config.hook_name)
+        self.configure_hook = self.get_configure_hook(PrecisionDebugger.config.hook_name)
         self.configure_hook()
-        DumpUtil.target_iter = config.step
-        DumpUtil.target_rank = config.rank
-        make_dump_path_if_not_exists(config.dump_path)
-        set_dump_path(config.dump_path)
-        if config.hook_name == "overflow_check":
+        DumpUtil.target_iter = PrecisionDebugger.config.step
+        DumpUtil.target_rank = PrecisionDebugger.config.rank
+        make_dump_path_if_not_exists(PrecisionDebugger.config.dump_path)
+        set_dump_path(PrecisionDebugger.config.dump_path)
+        if PrecisionDebugger.config.hook_name == "overflow_check":
             PrecisionDebugger.hook_func = overflow_check
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
@@ -84,3 +81,5 @@ class PrecisionDebugger:
         dump_path_str = generate_dump_path_str()
         set_dump_switch_print_info("OFF", DumpUtil.dump_switch_mode, dump_path_str)
         write_to_disk()
+        PrecisionDebugger.iter_num +=1
+        DumpUtil.dump_init_enable = True
