@@ -23,6 +23,8 @@ import numpy as np
 import torch
 import threading
 
+from pathlib import Path
+
 try:
     import torch_npu
 except ImportError:
@@ -42,6 +44,7 @@ backward_threading_id = 0
 api_list = []
 thread_lock = threading.Lock()
 pkl_name = ""
+rank = None
 
 class DataInfo(object):
     def __init__(self, data, save_data, summary_data, dtype, shape):
@@ -131,7 +134,8 @@ def dump_data(dump_file_name, dump_step, prefix, data_info):
     try:
         if json_dump_condition(prefix):
             output_path = os.path.join(DumpUtil.dump_data_dir, f'{prefix}.npy')
-            np.save(output_path, data_info.save_data)
+            if not DumpUtil.summary_noly:
+                np.save(output_path, data_info.save_data)
             api_list.append([prefix, dump_step, [], data_info.dtype, data_info.shape, data_info.summary_data])
     except Exception as e:
         print_warn_log("Dump data failed, error: {}".format(e))
@@ -182,20 +186,21 @@ def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     dump_file = DumpUtil.get_dump_path()
-    from ..debugger.precision_debugger import PrecisionDebugger
-    dump_dir, dump_filename = os.path.split(dump_file)
-    dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
-    if not os.path.exists(dump_dir):
-        os.makedirs(dump_dir)
-    dump_file = os.path.join(dump_dir, dump_filename)
     dump_file = modify_dump_path(dump_file, DumpUtil.dump_switch_mode)
     _set_dump_switch4api_list(name)
     if DumpUtil.get_dump_switch():
+        from ..debugger.precision_debugger import PrecisionDebugger
+        dump_dir, dump_filename = os.path.split(dump_file)
+        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num-1))
+        if not os.path.exists(dump_dir):
+            Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
+        dump_file = os.path.join(dump_dir, dump_filename)
+        global rank
         rank = get_tensor_rank(in_feat, out_feat)
         if DumpUtil.target_rank is not None:
             if rank != DumpUtil.target_rank:
                 return
-        dump_file = create_dirs_if_not_exist(rank, dump_file)
+        dump_file = create_dirs_if_not_exist(os.getpid(), dump_file)
         global pkl_name
         pkl_name = dump_file
         if DumpUtil.dump_init_enable:
@@ -309,6 +314,8 @@ def acc_cmp_dump(name, **kwargs):
 
 
 def write_to_disk():
+    global api_list
+    global rank
     if api_list:
         with open(pkl_name, 'a') as f:
             try:
@@ -316,6 +323,17 @@ def write_to_disk():
                 f.write('\n')
             except:
                 raise Exception("write to disk failed")
+        api_list = []
+    
+    if rank is not None and pkl_name is not None:
+        dir_name, file_name = os.path.split(pkl_name)
+        dir_list = dir_name.split('/')
+        dir_list[-1] = "rank"+str(rank)
+        new_name = '/'.join(dir_list)
+        if os.path.exists(new_name):
+            pass
+        else:
+            os.rename(dir_name, new_name)
 
 
 def get_pkl_file_path():

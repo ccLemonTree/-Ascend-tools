@@ -15,7 +15,7 @@ class OverFlowUtil(object):
     overflow_check_switch = None
     overflow_filter_switch = None
     real_overflow_dump_times = 0
-    overflow_nums = 1
+    overflow_nums = 0
 
     @staticmethod
     def set_overflow_check_switch(switch, filter_switch):
@@ -34,6 +34,8 @@ class OverFlowUtil(object):
 
     @staticmethod
     def check_overflow_dump_times(need_dump_times):
+        if need_dump_times == 0:
+            return True
         return OverFlowUtil.real_overflow_dump_times < need_dump_times
 
 

@@ -14,7 +14,7 @@ from .debugger_config import DebuggerConfig
 class PrecisionDebugger:
     first_start = True
     hook_func = None
-    iter_num = 0
+    iter_num = -1
     config = None
 
 
@@ -59,7 +59,7 @@ class PrecisionDebugger:
         elif mode == 'acl' and 'backward' in scope and backward_input:
             set_backward_input(backward_input)
 
-    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=1):
+    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=0):
         if mode == "acl":
             DumpUtil.dump_switch_mode = mode
             DumpUtil.dump_config = acl_config
@@ -105,10 +105,11 @@ class PrecisionDebugger:
         else:
             PrecisionDebugger.stop()
         PrecisionDebugger.iter_num += 1
+        DumpUtil.dump_init_enable = True
     
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
-        print('in wrapper')
+        PrecisionDebugger.stop()
         result = func(*args, **kwargs)
         PrecisionDebugger.incr_iter_num_maybe_exit()
         return result
