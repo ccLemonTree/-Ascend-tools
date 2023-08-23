@@ -58,7 +58,7 @@ class PrecisionDebugger:
         elif mode == 'acl' and 'backward' in scope and backward_input:
             set_backward_input(backward_input)
 
-    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=1):
+    def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=0):
         if mode == "acl":
             DumpUtil.dump_switch_mode = mode
             DumpUtil.dump_config = acl_config
