@@ -25,7 +25,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from functools import wraps
-
+from pathlib import Path
 import numpy as np
 import torch
 
@@ -64,7 +64,6 @@ class Const:
     DOT = "."
     DUMP_RATIO_MAX = 100
     SUMMERY_DATA_NUMS = 256
-    ONE_HUNDRED_MB = 100*1024*1024
     FLOAT_EPSILON = np.finfo(float).eps
     SUPPORT_DUMP_MODE = ['api', 'acl']
     ON = 'ON'
@@ -85,6 +84,14 @@ class Const:
     API_PATTERN = r"^[A-Za-z0-9]+[_]+([A-Za-z0-9]+[_]*[A-Za-z0-9]+)[_]+[0-9]+[_]+[A-Za-z0-9]+"
     WRITE_FLAGS = os.O_WRONLY | os.O_CREAT
     WRITE_MODES = stat.S_IWUSR | stat.S_IRUSR
+
+    PKL_SUFFIX = ".pkl"
+    NUMPY_SUFFIX = ".npy"
+    ONE_GB = 1 * 1024 * 1024 * 1024
+    TEN_GB = 10 * 1024 * 1024 * 1024
+    FILE_PATTERN = r'^[a-zA-Z0-9_./-]+$'
+    FILE_NAME_LENGTH = 255
+    DIRECTORY_LENGTH = 4096
 
 
 class CompareConst:
@@ -172,6 +179,7 @@ class CompareException(Exception):
     INVALID_DUMP_MODE = 15
     PARSE_FILE_ERROR = 16
     INVALID_COMPARE_MODE = 17
+    OVER_SIZE_FILE_ERROR = 18
 
     def __init__(self, code, error_info: str = ""):
         super(CompareException, self).__init__()
@@ -189,7 +197,7 @@ def make_dump_path_if_not_exists(dump_path):
     # 之前应该已经验证过dump_path的上层文件夹存在
     dump_root, dump_dir = os.path.split(dump_path)
     if not os.path.exists(dump_path):
-        os.mkdir(dump_path, mode=0o750)
+        Path(dump_path).mkdir(mode=0o750, exist_ok=True)
     else:
         if not os.path.isdir(dump_path):
             print_error_log((f"{dump_path} already exists and is not a directory."))
@@ -268,6 +276,12 @@ def check_dump_mode_valid(dump_mode):
         return ['all']
     return dump_mode
 
+def check_summary_only_valid(summary_only):
+    if not isinstance(summary_only, bool):
+        print_error_log("Params auto_analyze only support True or False.")
+        raise CompareException(CompareException.INVALID_PARAM_ERROR)
+    return summary_only
+
 def check_compare_param(input_parma, output_path, stack_mode=False, auto_analyze=True,
                         fuzzy_match=False):  # 添加默认值来让不传参时能通过参数检查
     if not (isinstance(input_parma, dict) and isinstance(output_path, str)
@@ -318,10 +332,13 @@ def check_file_or_directory_path(path, isdir=False):
             print_error_log('{} is an invalid file or non-exist.'.format(path))
             raise CompareException(CompareException.INVALID_PATH_ERROR)
 
+    check_file_valid(path)
+
     if not os.access(path, os.R_OK):
         print_error_log(
             'The path {} does not have permission to read. Please check the path permission'.format(path))
         raise CompareException(CompareException.INVALID_PATH_ERROR)
+
 
 def _check_pkl(pkl_file_handle, file_name):
     tensor_line = pkl_file_handle.readline()
@@ -606,3 +623,27 @@ def generate_compare_script(dump_path, pkl_file_path, dump_switch_mode):
 
 def check_is_npu():
     return not is_gpu
+
+
+def check_file_valid(file_path):
+    if os.path.islink(file_path):
+        print_error_log('The file path {} is a soft link.'.format(file_path))
+        raise CompareException(CompareException.INVALID_PATH_ERROR)
+
+    if len(os.path.realpath(file_path)) > Const.DIRECTORY_LENGTH or len(os.path.basename(file_path)) > \
+            Const.FILE_NAME_LENGTH:
+        print_error_log('The file path length exceeds limit.')
+        raise CompareException(CompareException.INVALID_PATH_ERROR)
+
+    if not re.match(Const.FILE_PATTERN, os.path.realpath(file_path)):
+        print_error_log('The file path {} contains special characters.'.format(file_path))
+        raise CompareException(CompareException.INVALID_PATH_ERROR)
+
+    if os.path.isfile(file_path):
+        file_size = os.path.getsize(file_path)
+        if file_path.endswith(Const.PKL_SUFFIX) and file_size > Const.ONE_GB:
+            print_error_log('The file {} size is greater than 1GB.'.format(file_path))
+            raise CompareException(CompareException.INVALID_PATH_ERROR)
+        if file_path.endswith(Const.NUMPY_SUFFIX) and file_size > Const.TEN_GB:
+            print_error_log('The file {} size is greater than 10GB.'.format(file_path))
+            raise CompareException(CompareException.INVALID_PATH_ERROR)

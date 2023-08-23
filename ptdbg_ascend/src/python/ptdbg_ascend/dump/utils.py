@@ -1,13 +1,14 @@
 import os
 import shutil
 import sys
+import re
 from pathlib import Path
 import torch
 
 from ..dump import dump
 from ..common.utils import print_error_log, CompareException, DumpException, Const, get_time, print_info_log, \
-    check_mode_valid, get_api_name_from_matcher, check_switch_valid, check_dump_mode_valid, generate_compare_script, \
-    check_is_npu
+    check_mode_valid, get_api_name_from_matcher, check_switch_valid, check_dump_mode_valid, check_summary_only_valid, generate_compare_script, \
+    check_is_npu, check_file_valid
 
 from ..common.version import __version__
 
@@ -31,6 +32,7 @@ class DumpUtil(object):
     dataloader_iter = 0
     target_iter = None
     target_rank = None
+    summary_only = False
 
     @staticmethod
     def set_dump_path(save_path):
@@ -42,7 +44,7 @@ class DumpUtil(object):
         DumpUtil.dump_config = dump_config
 
     @staticmethod
-    def set_dump_switch(switch, mode=None, scope=None, api_list=None, filter_switch=None, dump_mode=None):
+    def set_dump_switch(switch, mode=None, scope=None, api_list=None, filter_switch=None, dump_mode=None, summary_only=False):
         DumpUtil.dump_switch = switch
         if mode is not None:
             DumpUtil.dump_switch_mode = mode
@@ -58,6 +60,7 @@ class DumpUtil(object):
 
         if mode == Const.ACL:
             DumpUtil.dump_switch_scope = [api_name.replace("backward", "forward") for api_name in scope]
+        DumpUtil.summary_only = summary_only
 
     def check_list_or_acl_mode(name_prefix):
         global dump_count
@@ -129,6 +132,7 @@ def set_dump_path(fpath=None, dump_tag='ptdbg_dump'):
     if fpath is None:
         raise RuntimeError("set_dump_path '{}' error, please set a valid filename".format(fpath))
         return
+    check_file_valid(fpath)
     real_path = os.path.realpath(fpath)
     if not os.path.isdir(real_path):
         print_error_log(
@@ -165,7 +169,7 @@ def create_dirs_if_not_exist(rank, dump_file):
     rank_dir = os.path.join(dump_path, f"rank{rank}")
     dump_file = os.path.join(rank_dir, file_name)
     if not os.path.isdir(rank_dir):
-        os.mkdir(rank_dir, mode=0o750)
+        Path(rank_dir).mkdir(mode=0o750, exist_ok=True)
     return dump_file
 
 
@@ -183,30 +187,34 @@ def generate_dump_path_str():
     return dump_path
 
 
-def set_dump_switch(switch, mode=Const.ALL, scope=[], api_list=[], filter_switch=Const.ON, dump_mode=[Const.ALL]):
+def set_dump_switch(switch, mode=Const.ALL, scope=[], api_list=[], filter_switch=Const.ON, dump_mode=[Const.ALL], summary_only=False):
     try:
         check_switch_valid(switch)
     except (CompareException, AssertionError) as err:
         print_error_log(str(err))
         sys.exit()
-    DumpUtil.set_dump_switch(switch)
+    DumpUtil.set_dump_switch(switch, summary_only=summary_only)
     dump_path_str = generate_dump_path_str()
+    if switch == "OFF":
+        dump.write_to_disk()
+        if check_is_npu() and DumpUtil.dump_switch_mode in [Const.ALL, Const.API_STACK, Const.LIST, Const.RANGE]:
+            generate_compare_script(DumpUtil.dump_data_dir, dump.get_pkl_file_path(), DumpUtil.dump_switch_mode)
     set_dump_switch_print_info(switch, mode, dump_path_str)
-    set_dump_switch_config(mode=mode, scope=scope, api_list=api_list, filter_switch=filter_switch, dump_mode=dump_mode)
-    dump.write_to_disk()
+    set_dump_switch_config(mode=mode, scope=scope, api_list=api_list, filter_switch=filter_switch, dump_mode=dump_mode,summary_only=summary_only)
 
 
-def set_dump_switch_config(mode=Const.ALL, scope=[], api_list=[], filter_switch=Const.ON, dump_mode=[Const.ALL]):
+def set_dump_switch_config(mode=Const.ALL, scope=[], api_list=[], filter_switch=Const.ON, dump_mode=[Const.ALL], summary_only=False):
     try:
         check_mode_valid(mode, scope, api_list)
         check_switch_valid(filter_switch)
         dump_mode = check_dump_mode_valid(dump_mode)
+        summary_only = check_summary_only_valid(summary_only)
     except (CompareException, AssertionError) as err:
         print_error_log(str(err))
         sys.exit()
     switch = DumpUtil.dump_switch
     DumpUtil.set_dump_switch("OFF", mode=mode, scope=scope, api_list=api_list, filter_switch=filter_switch,
-                                dump_mode=dump_mode)
+                                dump_mode=dump_mode, summary_only=summary_only)
     DumpUtil.dump_switch = switch
 
 
@@ -238,10 +246,10 @@ def make_dump_data_dir(dump_file_name):
     name_body, name_extension = os.path.splitext(file_name)
     output_dir = os.path.join(dump_path, f"{name_body}")
     if not os.path.exists(output_dir):
-        os.mkdir(output_dir, mode=0o750)
+        Path(output_dir).mkdir(mode=0o750, exist_ok=True)
     else:
         shutil.rmtree(output_dir, ignore_errors=True)
-        os.mkdir(output_dir, mode=0o750)
+        Path(output_dir).mkdir(mode=0o750, exist_ok=True)
     return output_dir
 
 
