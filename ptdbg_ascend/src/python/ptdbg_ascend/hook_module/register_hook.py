@@ -79,7 +79,7 @@ def add_clear_overflow(func):
 
 def register_hook(model, hook, **kwargs):
     print_info_log("Please disable dataloader shuffle before running the program.")
-    OverFlowUtil.overflow_nums = kwargs.get('overflow_nums', 1)
+    OverFlowUtil.overflow_nums = kwargs.get('overflow_nums', 0)
     dump_mode, dump_config_file = init_dump_config(kwargs)
     if dump_mode == 'acl':
         DumpUtil.dump_switch_mode = dump_mode
