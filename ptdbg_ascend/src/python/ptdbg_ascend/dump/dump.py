@@ -22,6 +22,7 @@ import stat
 import numpy as np
 import torch
 import threading
+from pathlib import Path
 
 try:
     import torch_npu
@@ -186,6 +187,12 @@ def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     dump_file = modify_dump_path(dump_file, DumpUtil.dump_switch_mode)
     _set_dump_switch4api_list(name)
     if DumpUtil.get_dump_switch():
+        from ..debugger.precision_debugger import PrecisionDebugger
+        dump_dir, dump_filename = os.path.split(dump_file)
+        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
+        if not os.path.exists(dump_dir):
+            Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
+        dump_file = os.path.join(dump_dir, dump_filename)
         rank = get_tensor_rank(in_feat, out_feat)
         if DumpUtil.target_rank is not None:
             if rank != DumpUtil.target_rank:
@@ -304,6 +311,7 @@ def acc_cmp_dump(name, **kwargs):
 
 
 def write_to_disk():
+    global api_list
     if api_list:
         with open(pkl_name, 'a') as f:
             try:
@@ -311,6 +319,7 @@ def write_to_disk():
                 f.write('\n')
             except:
                 raise Exception("write to disk failed")
+        api_list = []
 
 
 def get_pkl_file_path():
