@@ -44,7 +44,6 @@ backward_threading_id = 0
 api_list = []
 thread_lock = threading.Lock()
 pkl_name = ""
-rank = None
 
 class DataInfo(object):
     def __init__(self, data, save_data, summary_data, dtype, shape):
@@ -191,16 +190,15 @@ def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     if DumpUtil.get_dump_switch():
         from ..debugger.precision_debugger import PrecisionDebugger
         dump_dir, dump_filename = os.path.split(dump_file)
-        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num-1))
+        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
         if not os.path.exists(dump_dir):
             Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
         dump_file = os.path.join(dump_dir, dump_filename)
-        global rank
         rank = get_tensor_rank(in_feat, out_feat)
         if DumpUtil.target_rank is not None:
             if rank != DumpUtil.target_rank:
                 return
-        dump_file = create_dirs_if_not_exist(os.getpid(), dump_file)
+        dump_file = create_dirs_if_not_exist(rank, dump_file)
         global pkl_name
         pkl_name = dump_file
         if DumpUtil.dump_init_enable:
@@ -314,8 +312,6 @@ def acc_cmp_dump(name, **kwargs):
 
 
 def write_to_disk():
-    global api_list
-    global rank
     if api_list:
         with open(pkl_name, 'a') as f:
             try:
@@ -323,17 +319,6 @@ def write_to_disk():
                 f.write('\n')
             except:
                 raise Exception("write to disk failed")
-        api_list = []
-    
-    if rank is not None and pkl_name is not None:
-        dir_name, file_name = os.path.split(pkl_name)
-        dir_list = dir_name.split('/')
-        dir_list[-1] = "rank"+str(rank)
-        new_name = '/'.join(dir_list)
-        if os.path.exists(new_name):
-            pass
-        else:
-            os.rename(dir_name, new_name)
 
 
 def get_pkl_file_path():

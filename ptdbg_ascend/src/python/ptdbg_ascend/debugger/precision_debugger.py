@@ -14,7 +14,7 @@ from .debugger_config import DebuggerConfig
 class PrecisionDebugger:
     first_start = True
     hook_func = None
-    iter_num = -1
+    iter_num = 0
     config = None
 
 
@@ -88,12 +88,12 @@ class PrecisionDebugger:
 
     @classmethod
     def step(cls):
-        cls.iter_num += 1
         if cls.iter_num in DumpUtil.target_iter:
             # set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
             cls.start()
         else:
             cls.stop()
+        cls.iter_num += 1
 
     @staticmethod
     def incr_iter_num_maybe_exit():
