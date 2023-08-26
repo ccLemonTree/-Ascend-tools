@@ -94,6 +94,7 @@ class PrecisionDebugger:
         else:
             cls.stop()
         cls.iter_num += 1
+        DumpUtil.dump_init_enable = True
 
     @staticmethod
     def incr_iter_num_maybe_exit():
