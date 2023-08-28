@@ -44,6 +44,8 @@ backward_threading_id = 0
 api_list = []
 thread_lock = threading.Lock()
 pkl_name = ""
+multi_output_apis = ["_sort_", "npu_flash_attention"]
+rank = os.getpid()
 
 class DataInfo(object):
     def __init__(self, data, save_data, summary_data, dtype, shape):
@@ -154,33 +156,36 @@ def dump_stack_info(name_template, dump_file):
     prefix = name_template.format("stack_info")
     if DumpUtil.dump_switch_mode in Const.DUMP_MODE:
         if json_dump_condition(prefix):
-            if Const.ALL in DumpUtil.dump_mode:
+            complement_set = set(['forward', 'backward', 'input', 'output']) - set(DumpUtil.dump_mode)
+            if not any(mode in prefix for mode in complement_set):
                 api_list.append([prefix, stack_str])
-            else:
-                for mode in DumpUtil.dump_mode:
-                    if mode in prefix:
-                        api_list.append([prefix, stack_str])
     else:
         api_list.append([prefix, stack_str])
 
 
 def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
-    if Const.BACKWARD in name_template and Const.FORWARD not in DumpUtil.dump_mode:
+    if Const.BACKWARD in name_template and Const.BACKWARD in DumpUtil.dump_mode:
         if 'input' in DumpUtil.dump_mode:
             dump_tensor(out_feat, name_template.format("input"), dump_step, dump_file)
         if 'output' in DumpUtil.dump_mode:
             dump_tensor(in_feat, name_template.format("output"), dump_step, dump_file)
-        if Const.ALL in DumpUtil.dump_mode:
-            dump_tensor(out_feat, name_template.format("input"), dump_step, dump_file)
-            dump_tensor(in_feat, name_template.format("output"), dump_step, dump_file)
-    elif Const.BACKWARD not in name_template and Const.BACKWARD not in DumpUtil.dump_mode:
+    elif Const.BACKWARD not in name_template and Const.FORWARD in DumpUtil.dump_mode:
         if 'input' in DumpUtil.dump_mode:
             dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
         if 'output' in DumpUtil.dump_mode:
             dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
-        if Const.ALL in DumpUtil.dump_mode:
-            dump_tensor(in_feat, name_template.format("input"), dump_step, dump_file)
-            dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
+
+
+def rename_():
+    global rank
+    global pkl_name
+    if rank is not None and pkl_name is not None:
+        from ..debugger.precision_debugger import PrecisionDebugger
+        dir_name = os.path.join(DumpUtil.dump_root, "step{}".format(PrecisionDebugger.iter_num), "rank{}".format(os.getpid()))
+        new_name = os.path.join(DumpUtil.dump_root, "step{}".format(PrecisionDebugger.iter_num), "rank{}".format(rank))
+        if not os.path.exists(new_name) and os.path.exists(dir_name):
+            os.rename(dir_name, new_name)
+            pkl_name = os.path.join(new_name, file_name)
 
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
@@ -189,18 +194,24 @@ def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     _set_dump_switch4api_list(name)
     if DumpUtil.get_dump_switch():
         from ..debugger.precision_debugger import PrecisionDebugger
+        global rank
         dump_dir, dump_filename = os.path.split(dump_file)
-        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
+        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num)) 
         if not os.path.exists(dump_dir):
             Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
         dump_file = os.path.join(dump_dir, dump_filename)
-        rank = get_tensor_rank(in_feat, out_feat)
+        rank_this = get_tensor_rank(in_feat, out_feat)
+        DumpUtil.dump_root = os.path.dirname(DumpUtil.dump_path)
+        if rank_this is not None and rank != rank_this:
+            rank = rank_this 
+            rename_()
         if DumpUtil.target_rank is not None:
             if rank != DumpUtil.target_rank:
                 return
         dump_file = create_dirs_if_not_exist(rank, dump_file)
         global pkl_name
         pkl_name = dump_file
+        
         if DumpUtil.dump_init_enable:
             DumpUtil.dump_init_enable = False
             DumpUtil.dump_data_dir = make_dump_data_dir(dump_file) \
@@ -262,9 +273,10 @@ def acl_backward_dump_status(output, grad, module_name):
         output.backward(grad, retain_graph=True)
         return True
 
-    if "_sort_" in module_name :
-        output[0].backward(grad, retain_graph=True)
-        return True
+    for api_name in multi_output_apis:
+        if api_name in module_name:
+            output[0].backward(grad, retain_graph=True)
+            return True
     return False
 
 
@@ -312,6 +324,8 @@ def acc_cmp_dump(name, **kwargs):
 
 
 def write_to_disk():
+    global api_list
+    global rank
     if api_list:
         with open(pkl_name, 'a') as f:
             try:
@@ -319,6 +333,7 @@ def write_to_disk():
                 f.write('\n')
             except:
                 raise Exception("write to disk failed")
+    api_list = []
 
 
 def get_pkl_file_path():
