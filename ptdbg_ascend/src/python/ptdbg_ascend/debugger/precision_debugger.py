@@ -16,7 +16,7 @@ class PrecisionDebugger:
     hook_func = None
     iter_num = 0
     config = None
-    enable_dataloader = True
+    dataloader = False
 
     def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], enable_dataloader=True):
         if dump_path is None or hook_name is None:
@@ -35,7 +35,8 @@ class PrecisionDebugger:
             PrecisionDebugger.hook_func = overflow_check
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
-        if PrecisionDebugger.enable_dataloader:
+        if enable_dataloader:
+            PrecisionDebugger.dataloader = True
             PrecisionDebugger.iter_num -= 1
             torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
@@ -73,7 +74,7 @@ class PrecisionDebugger:
 
     @classmethod
     def start(cls):
-        if cls.iter_num in DumpUtil.target_iter or cls.enable_dataloader==False:
+        if cls.iter_num in DumpUtil.target_iter or cls.dataloader==False:
             if cls.first_start:
                 register_hook_core(cls.hook_func)
                 cls.first_start = False
