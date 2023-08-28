@@ -16,7 +16,7 @@ class PrecisionDebugger:
     hook_func = None
     iter_num = 0
     config = None
-
+    enable_dataloader = True
 
     def __init__(self, dump_path=None, hook_name=None, rank=None, step=[0], enable_dataloader=True):
         if dump_path is None or hook_name is None:
@@ -35,7 +35,7 @@ class PrecisionDebugger:
             PrecisionDebugger.hook_func = overflow_check
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
-        if enable_dataloader:
+        if PrecisionDebugger.enable_dataloader:
             PrecisionDebugger.iter_num -= 1
             torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
@@ -73,12 +73,16 @@ class PrecisionDebugger:
 
     @classmethod
     def start(cls):
-        if cls.first_start:
-            register_hook_core(cls.hook_func)
-            cls.first_start = False
-        DumpUtil.dump_switch = "ON"
-        dump_path_str = generate_dump_path_str()
-        set_dump_switch_print_info("ON", DumpUtil.dump_switch_mode, dump_path_str)
+        if cls.iter_num in DumpUtil.target_iter or cls.enable_dataloader==False:
+            if cls.first_start:
+                register_hook_core(cls.hook_func)
+                cls.first_start = False
+            DumpUtil.dump_switch = "ON"
+            dump_path_str = generate_dump_path_str()
+            set_dump_switch_print_info("ON", DumpUtil.dump_switch_mode, dump_path_str)
+        else:
+            cls.stop()
+            cls.iter_num -= 1
 
     @classmethod
     def stop(cls):
@@ -89,14 +93,6 @@ class PrecisionDebugger:
         DumpUtil.dump_init_enable = True
         cls.iter_num += 1
         HOOKModule.module_count = {}
-
-    @classmethod
-    def step(cls):
-        if cls.iter_num in DumpUtil.target_iter:
-            # set_dump_path(os.path.join(cls.config.dump_path, "step{}".format(cls.iter_num)))
-            cls.start()
-        else:
-            cls.stop()
 
     @staticmethod
     def incr_iter_num_maybe_exit():
