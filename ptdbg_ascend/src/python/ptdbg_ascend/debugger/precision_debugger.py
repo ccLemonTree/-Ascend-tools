@@ -10,7 +10,6 @@ from ..hook_module.register_hook import register_hook_core
 from ..hook_module.hook_module import HOOKModule
 from .debugger_config import DebuggerConfig
 
-
 class PrecisionDebugger:
     first_start = True
     hook_func = None
@@ -23,43 +22,35 @@ class PrecisionDebugger:
             err_msg = "You must provide dump_path and hook_name argument to PrecisionDebugger\
                             when config is not provided."
             raise Exception(err_msg)
-        PrecisionDebugger.config = DebuggerConfig(dump_path, hook_name, rank, step)
-
-        self.configure_hook = self.get_configure_hook(PrecisionDebugger.config.hook_name)
+        self.config = DebuggerConfig(dump_path, hook_name, rank, step)
+        self.configure_hook = self.get_configure_hook(self.config.hook_name)
         self.configure_hook()
-        DumpUtil.target_iter = PrecisionDebugger.config.step
-        DumpUtil.target_rank = PrecisionDebugger.config.rank
-        make_dump_path_if_not_exists(PrecisionDebugger.config.dump_path)
-        set_dump_path(PrecisionDebugger.config.dump_path)
-        if PrecisionDebugger.config.hook_name == "overflow_check":
-            PrecisionDebugger.hook_func = overflow_check
-        else:
-            PrecisionDebugger.hook_func = acc_cmp_dump
+        DumpUtil.target_iter = self.config.step
+        DumpUtil.target_rank = self.config.rank
+        make_dump_path_if_not_exists(self.config.dump_path)
+        set_dump_path(self.config.dump_path)
+        self.hook_func = overflow_check if self.config.hook_name == "overflow_check" else acc_cmp_dump
         if enable_dataloader:
-            PrecisionDebugger.dataloader = True
-            PrecisionDebugger.iter_num -= 1
+            self.dataloader = True
+            self.iter_num -= 1
             torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
     def get_configure_hook(self, hook_name):
-        if hook_name == "dump":
-            return self.configure_full_dump
-        elif hook_name == "overflow_check":
-            return self.configure_overflow_dump
-        else:
-            raise ValueError("hook name {} is not in ['dump', 'overflow_check']".format(hook_name))
+        hook_dict = {"dump": self.configure_full_dump, "overflow_check": self.configure_overflow_dump}
+        return hook_dict.get(hook_name, lambda: ValueError("hook name {} is not in ['dump', 'overflow_check']".format(hook_name)))
 
     def configure_full_dump(self, mode='api_stack', scope=[], api_list=[], filter_switch=Const.ON,
             input_output_mode=[Const.ALL], acl_config=None, backward_input=[], summary_only=False):
         set_dump_switch_config(mode=mode, scope=scope, api_list=api_list,
                                filter_switch=filter_switch, dump_mode=input_output_mode, summary_only=summary_only)
-        if mode == 'acl' and acl_config is None:
-            raise ValueError("acl_config must be configured when mode is 'acl'")
-        elif mode == 'acl' and acl_config is not None:
+        if mode == 'acl':
+            if acl_config is None:
+                raise ValueError("acl_config must be configured when mode is 'acl'")
             DumpUtil.dump_config = acl_config
-        if mode == 'acl' and 'backward' in scope and not backward_input:
-            raise ValueError("backward_input must be configured when mode is 'acl' and scope contains 'backward'")
-        elif mode == 'acl' and 'backward' in scope and backward_input:
-            set_backward_input(backward_input)
+            if 'backward' in scope:
+                if not backward_input:
+                    raise ValueError("backward_input must be configured when mode is 'acl' and scope contains 'backward'")
+                set_backward_input(backward_input)
 
     def configure_overflow_dump(self, mode="api", acl_config=None, overflow_nums=1):
         if mode == "acl":
