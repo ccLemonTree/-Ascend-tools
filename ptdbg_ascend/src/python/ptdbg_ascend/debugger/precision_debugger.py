@@ -36,6 +36,7 @@ class PrecisionDebugger:
         else:
             PrecisionDebugger.hook_func = acc_cmp_dump
         if enable_dataloader:
+            PrecisionDebugger.iter_num -= 1
             torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
     def get_configure_hook(self, hook_name):
@@ -85,6 +86,9 @@ class PrecisionDebugger:
         dump_path_str = generate_dump_path_str()
         set_dump_switch_print_info("OFF", DumpUtil.dump_switch_mode, dump_path_str)
         write_to_disk()
+        DumpUtil.dump_init_enable = True
+        cls.iter_num += 1
+        HOOKModule.module_count = {}
 
     @classmethod
     def step(cls):
