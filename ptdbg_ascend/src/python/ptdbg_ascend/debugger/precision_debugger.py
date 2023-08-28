@@ -29,10 +29,10 @@ class PrecisionDebugger:
         DumpUtil.target_rank = self.config.rank
         make_dump_path_if_not_exists(self.config.dump_path)
         set_dump_path(self.config.dump_path)
-        self.hook_func = overflow_check if self.config.hook_name == "overflow_check" else acc_cmp_dump
+        PrecisionDebugger.hook_func = overflow_check if self.config.hook_name == "overflow_check" else acc_cmp_dump
         if enable_dataloader:
-            self.dataloader = True
-            self.iter_num -= 1
+            PrecisionDebugger.dataloader = True
+            PrecisionDebugger.iter_num -= 1
             torch.utils.data.dataloader._BaseDataLoaderIter.__next__ = iter_tracer(torch.utils.data.dataloader._BaseDataLoaderIter.__next__)
 
     def get_configure_hook(self, hook_name):
@@ -74,7 +74,6 @@ class PrecisionDebugger:
             set_dump_switch_print_info("ON", DumpUtil.dump_switch_mode, dump_path_str)
         else:
             cls.stop()
-            cls.iter_num -= 1
 
     @classmethod
     def stop(cls):
@@ -82,22 +81,24 @@ class PrecisionDebugger:
         dump_path_str = generate_dump_path_str()
         set_dump_switch_print_info("OFF", DumpUtil.dump_switch_mode, dump_path_str)
         write_to_disk()
-        DumpUtil.dump_init_enable = True 
         
     
     @classmethod
     def step(cls):
+        DumpUtil.dump_init_enable = True 
         cls.iter_num += 1
         HOOKModule.module_count = {}
 
 
     @staticmethod
     def incr_iter_num_maybe_exit():
+        PrecisionDebugger.step()
         if PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
             PrecisionDebugger.stop()
             raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
         else:
             PrecisionDebugger.start()
+        
 
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
