@@ -32,7 +32,7 @@ except ImportError:
 else:
     is_gpu = False
 
-from .utils import DumpUtil, _set_dump_switch4api_list, make_dump_data_dir, get_tensor_rank, create_dirs_if_not_exist
+from .utils import DumpUtil, check_if_in_api_list, make_dump_data_dir, get_tensor_rank, create_dirs_if_not_exist
 from ..common.utils import print_warn_log, Const, print_info_log, modify_dump_path
 from ..dump.utils import check_writable
 
@@ -44,6 +44,7 @@ backward_threading_id = 0
 api_list = []
 thread_lock = threading.Lock()
 pkl_name = ""
+rank = os.getpid()
 multi_output_apis = ["_sort_", "npu_flash_attention"]
 rank = os.getpid()
 
@@ -187,11 +188,19 @@ def rename_():
             os.rename(dir_name, new_name)
             pkl_name = os.path.join(new_name, file_name)
 
+def rename_():
+    global rank
+    global pkl_name
+    if rank is not None and pkl_name is not None:
+        if not os.path.exists(new_name) and os.path.exists(dir_name):
+            os.rename(dir_name, new_name)
+            pkl_name = os.path.join(new_name, file_name)
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     dump_file = DumpUtil.get_dump_path()
     dump_file = modify_dump_path(dump_file, DumpUtil.dump_switch_mode)
-    _set_dump_switch4api_list(name)
+    if DumpUtil.dump_switch_mode == Const.API_LIST and not check_if_in_api_list(name):
+        return
     if DumpUtil.get_dump_switch():
         from ..debugger.precision_debugger import PrecisionDebugger
         global rank
@@ -325,7 +334,6 @@ def acc_cmp_dump(name, **kwargs):
 
 def write_to_disk():
     global api_list
-    global rank
     if api_list:
         with open(pkl_name, 'a') as f:
             try:
@@ -333,8 +341,7 @@ def write_to_disk():
                 f.write('\n')
             except:
                 raise Exception("write to disk failed")
-    api_list = []
-
+        api_list = []
 
 def get_pkl_file_path():
     return pkl_name
