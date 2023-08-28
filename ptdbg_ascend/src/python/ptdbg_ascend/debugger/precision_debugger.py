@@ -82,20 +82,23 @@ class PrecisionDebugger:
         dump_path_str = generate_dump_path_str()
         set_dump_switch_print_info("OFF", DumpUtil.dump_switch_mode, dump_path_str)
         write_to_disk()
-        DumpUtil.dump_init_enable = True
+        DumpUtil.dump_init_enable = True 
+        
+    
+    @classmethod
+    def step(cls):
         cls.iter_num += 1
         HOOKModule.module_count = {}
 
+
     @staticmethod
     def incr_iter_num_maybe_exit():
-        if PrecisionDebugger.iter_num in DumpUtil.target_iter:
-            PrecisionDebugger.start()
-        elif PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
+        if PrecisionDebugger.iter_num > max(DumpUtil.target_iter):
             PrecisionDebugger.stop()
             raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
         else:
-            PrecisionDebugger.stop()
-    
+            PrecisionDebugger.start()
+
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
         PrecisionDebugger.stop()
