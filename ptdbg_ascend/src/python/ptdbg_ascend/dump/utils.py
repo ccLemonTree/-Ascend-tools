@@ -32,6 +32,7 @@ class DumpUtil(object):
     dump_config = None
     dataloader_iter = 0
     target_iter = None
+    iter_num = None
     target_rank = None
     summary_only = False
 
