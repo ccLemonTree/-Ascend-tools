@@ -89,9 +89,8 @@ def overflow_check(name, **kwargs):
         if not check_overflow_environment(pid):
             return
         dump_file = DumpUtil.get_dump_path()
-        from ..debugger.precision_debugger import PrecisionDebugger
         dump_dir, dump_filename = os.path.split(dump_file)
-        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num))
+        dump_dir = os.path.join(dump_dir, "step{}".format(DumpUtil.iter_num))
         if not os.path.exists(dump_dir):
             Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
         dump_file = os.path.join(dump_dir, dump_filename)

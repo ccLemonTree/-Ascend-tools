@@ -46,7 +46,6 @@ thread_lock = threading.Lock()
 pkl_name = ""
 rank = os.getpid()
 multi_output_apis = ["_sort_", "npu_flash_attention"]
-rank = os.getpid()
 
 class DataInfo(object):
     def __init__(self, data, save_data, summary_data, dtype, shape):
@@ -181,20 +180,11 @@ def rename_():
     global rank
     global pkl_name
     if rank is not None and pkl_name is not None:
-        from ..debugger.precision_debugger import PrecisionDebugger
-        dir_name = os.path.join(DumpUtil.dump_root, "step{}".format(PrecisionDebugger.iter_num), "rank{}".format(os.getpid()))
-        new_name = os.path.join(DumpUtil.dump_root, "step{}".format(PrecisionDebugger.iter_num), "rank{}".format(rank))
+        dir_name = os.path.join(DumpUtil.dump_root, "step{}".format(DumpUtil.iter_num), "rank{}".format(os.getpid()))
+        new_name = os.path.join(DumpUtil.dump_root, "step{}".format(DumpUtil.iter_num), "rank{}".format(rank))
         if not os.path.exists(new_name) and os.path.exists(dir_name):
             os.rename(dir_name, new_name)
-            pkl_name = os.path.join(new_name, file_name)
-
-def rename_():
-    global rank
-    global pkl_name
-    if rank is not None and pkl_name is not None:
-        if not os.path.exists(new_name) and os.path.exists(dir_name):
-            os.rename(dir_name, new_name)
-            pkl_name = os.path.join(new_name, file_name)
+            pkl_name = os.path.join(new_name, dump_filename)
 
 def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     dump_file = DumpUtil.get_dump_path()
@@ -202,10 +192,9 @@ def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
     if DumpUtil.dump_switch_mode == Const.API_LIST and not check_if_in_api_list(name):
         return
     if DumpUtil.get_dump_switch():
-        from ..debugger.precision_debugger import PrecisionDebugger
         global rank
         dump_dir, dump_filename = os.path.split(dump_file)
-        dump_dir = os.path.join(dump_dir, "step{}".format(PrecisionDebugger.iter_num)) 
+        dump_dir = os.path.join(dump_dir, "step{}".format(DumpUtil.iter_num)) 
         if not os.path.exists(dump_dir):
             Path(dump_dir).mkdir(mode=0o750, exist_ok=True)
         dump_file = os.path.join(dump_dir, dump_filename)
