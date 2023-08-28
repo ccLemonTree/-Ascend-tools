@@ -97,8 +97,6 @@ class PrecisionDebugger:
             cls.start()
         else:
             cls.stop()
-        cls.iter_num += 1
-        DumpUtil.dump_init_enable = True
 
     @staticmethod
     def incr_iter_num_maybe_exit():
@@ -109,8 +107,6 @@ class PrecisionDebugger:
             raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
         else:
             PrecisionDebugger.stop()
-        PrecisionDebugger.iter_num += 1
-        DumpUtil.dump_init_enable = True
     
 def iter_tracer(func):
     def func_wrapper(*args, **kwargs):
