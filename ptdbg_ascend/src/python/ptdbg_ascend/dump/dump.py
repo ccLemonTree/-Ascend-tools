@@ -176,7 +176,7 @@ def dump_api_tensor(dump_step, in_feat, name_template, out_feat, dump_file):
             dump_tensor(out_feat, name_template.format("output"), dump_step, dump_file)
 
 
-def rename_(dump_filename):
+def rename_():
     global rank
     global pkl_name
     if rank is not None and pkl_name is not None:
@@ -202,7 +202,7 @@ def dump_acc_cmp(name, in_feat, out_feat, dump_step, module):
         DumpUtil.dump_root = os.path.dirname(DumpUtil.dump_path)
         if rank_this is not None and rank != rank_this:
             rank = rank_this 
-            rename_(dump_filename)
+            rename_()
         if DumpUtil.target_rank is not None:
             if rank != DumpUtil.target_rank:
                 return
