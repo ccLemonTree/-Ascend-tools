@@ -94,7 +94,7 @@ class PrecisionDebugger:
         PrecisionDebugger.step()
         if DumpUtil.iter_num > max(DumpUtil.target_iter):
             PrecisionDebugger.stop()
-            raise Exception("Model pretest: exit after iteration {}".format(DumpUtil.target_iter))
+            raise Exception("ptdbg: exit after iteration {}".format(DumpUtil.target_iter))
         else:
             PrecisionDebugger.start()
         
