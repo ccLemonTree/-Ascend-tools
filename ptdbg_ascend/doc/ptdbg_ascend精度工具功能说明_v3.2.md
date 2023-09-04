@@ -366,7 +366,9 @@ register_hook需要在set_dump_path之后调用，也需要在每个进程上被
 
    精度预检工具执行命令如下：
 
-   ```
+   ```bash
+   # 下载att代码仓后执行如下命令
+   export PYTHONPATH=$PYTHONPATH:$ATT_HOME/debug/accuracy_tools/
    cd $ATT_HOME/debug/accuracy_tools/api_accuracy_checker/run_ut
    python run_overflow_check.py -forward ./forward_info_{pid}.json
    ```
@@ -519,7 +521,7 @@ configure_hook可配置多种dump模式，示例如下：
   debugger.configure_hook(mode="acl", acl_config="./dump.json")
   ```
 
-  该场景**PrecisionDebugger**模块的dump_path参数不生效，由acl_config中的dump.json文件配置溢出数据目录。
+  该场景会在原有数据基础上，额外在dump.json文件配置的dump_path目录下生成一份ACL算子数据，该数据可通过“**ptdbg_ascend.parse**”工具进行解析。
 
   仅支持NPU环境。
 
@@ -785,7 +787,7 @@ register_hook(model, hook, overflow_nums=overflow_nums, dump_mode=dump_mode, dum
   register_hook(model, overflow_check, dump_mode='acl', dump_config='./dump.json')
   ```
 
-  该场景set_dump_path不生效，由dump_config中的dump.json文件配置溢出数据目录。
+  该场景会在原有数据基础上，额外在dump.json文件配置的dump_path目录下生成一份ACL算子数据，该数据可通过“**ptdbg_ascend.parse**”工具进行解析。
 
   仅支持NPU环境。
 
