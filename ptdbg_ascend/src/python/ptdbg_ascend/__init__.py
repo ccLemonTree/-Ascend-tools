@@ -19,6 +19,7 @@
 from .compare.acc_compare import compare, parse
 from .compare.distributed_compare import compare_distributed
 from .dump.dump import acc_cmp_dump
+from .dump.dump_module import module_dump, module_dump_end
 from .overflow_check.overflow_check import overflow_check
 from .overflow_check.utils import set_overflow_check_switch
 from .dump.utils import set_dump_path, set_dump_switch, set_backward_input
@@ -31,4 +32,4 @@ seed_all()
 
 __all__ = ["register_hook", "set_dump_path", "set_dump_switch", "set_overflow_check_switch", "seed_all",
            "acc_cmp_dump", "overflow_check", "compare", "parse", "compare_distributed", "set_backward_input",
-           "PrecisionDebugger", "DebuggerConfig"]
+           "PrecisionDebugger", "DebuggerConfig", "module_dump", "module_dump_end"]

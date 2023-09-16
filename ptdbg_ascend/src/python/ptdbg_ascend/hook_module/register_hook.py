@@ -39,38 +39,96 @@ else:
 
 make_dir_flag = True
 
+tensor_ori_attr = {}
+torch_ori_attr = {}
+functional_ori_attr = {}
+distributed_ori_attr = {}
+vf_ori_attr = {}
+torch_npu_ori_attr = {}
+tensor_hook_attr = {}
+torch_hook_attr = {}
+functional_hook_attr = {}
+distributed_hook_attr = {}
+vf_hook_attr = {}
+torch_npu_hook_attr = {}
+
+
+def store_api_attr(ori_api_group, hook_api_group, ori_attr, hook_attr):
+    for attr_name in dir(hook_api_group):
+        if attr_name.startswith("wrap_"):
+            hook_attr[attr_name] = getattr(hook_api_group, attr_name)
+            ori_attr[attr_name] = getattr(ori_api_group, attr_name[5:])
+
+
+def set_hook_attr(ori_api_group, hook_api_group, hook_attr):
+    for attr_name in dir(hook_api_group):
+        if attr_name.startswith("wrap_"):
+            setattr(ori_api_group, attr_name[5:], hook_attr.get(attr_name))
+
+
+def set_ori_attr(ori_api_group, hook_api_group, ori_attr):
+    for attr_name in dir(hook_api_group):
+        if attr_name.startswith("wrap_"):
+            setattr(ori_api_group, attr_name[5:], ori_attr.get(attr_name))
+
 
 def initialize_hook(hook):
+    # pytorch tensor api
     wrap_tensor.wrap_tensor_ops_and_bind(hook)
-    for attr_name in dir(wrap_tensor.HOOKTensor):
-        if attr_name.startswith("wrap_"):
-            setattr(torch.Tensor, attr_name[5:], getattr(wrap_tensor.HOOKTensor, attr_name))
+    global tensor_ori_attr
+    global tensor_hook_attr
+    store_api_attr(torch.Tensor, wrap_tensor.HOOKTensor, tensor_ori_attr, tensor_hook_attr)
 
+    # pytorch torch api
     wrap_torch.wrap_torch_ops_and_bind(hook)
-    for attr_name in dir(wrap_torch.HOOKTorchOP):
-        if attr_name.startswith("wrap_"):
-            setattr(torch, attr_name[5:], getattr(wrap_torch.HOOKTorchOP, attr_name))
+    global torch_ori_attr
+    global torch_hook_attr
+    store_api_attr(torch, wrap_torch.HOOKTorchOP, torch_ori_attr, torch_hook_attr)
 
+    # pytorch functional api
     wrap_functional.wrap_functional_ops_and_bind(hook)
-    for attr_name in dir(wrap_functional.HOOKFunctionalOP):
-        if attr_name.startswith("wrap_"):
-            setattr(torch.nn.functional, attr_name[5:], getattr(wrap_functional.HOOKFunctionalOP, attr_name))
+    global functional_ori_attr
+    global functional_hook_attr
+    store_api_attr(torch.nn.functional, wrap_functional.HOOKFunctionalOP, functional_ori_attr, functional_hook_attr)
 
+    # pytorch distributed api
     wrap_distributed.wrap_distributed_ops_and_bind(hook)
-    for attr_name in dir(wrap_distributed.HOOKDistributedOP):
-        if attr_name.startswith("wrap_"):
-            setattr(dist, attr_name[5:], getattr(wrap_distributed.HOOKDistributedOP, attr_name))
+    global distributed_ori_attr
+    global distributed_hook_attr
+    store_api_attr(dist, wrap_distributed.HOOKDistributedOP, distributed_ori_attr, distributed_hook_attr)
 
+    # pytorch _VF api
     wrap_vf.wrap_vf_ops_and_bind(hook)
-    for attr_name in dir(wrap_vf.HOOKVfOP):
-        if attr_name.startswith("wrap_"):
-            setattr(torch._VF, attr_name[5:], getattr(wrap_vf.HOOKVfOP, attr_name))
-    
+    global vf_ori_attr
+    global vf_hook_attr
+    store_api_attr(torch._VF, wrap_vf.HOOKVfOP, vf_ori_attr, vf_hook_attr)
+
     if not is_gpu:
         wrap_npu_custom.wrap_npu_ops_and_bind(hook)
-        for attr_name in dir(wrap_npu_custom.HOOKNpuOP):
-            if attr_name.startswith("wrap_"):
-                setattr(torch_npu, attr_name[5:], getattr(wrap_npu_custom.HOOKNpuOP, attr_name))
+        global torch_npu_ori_attr
+        global torch_npu_hook_attr
+        store_api_attr(torch_npu, wrap_npu_custom.HOOKNpuOP, torch_npu_ori_attr, torch_npu_hook_attr)
+
+
+def api_modularity():
+    set_hook_attr(torch.Tensor, wrap_tensor.HOOKTensor, tensor_hook_attr)
+    set_hook_attr(torch, wrap_torch.HOOKTorchOP, tensor_ori_attr)
+    set_hook_attr(torch.nn.functional, wrap_functional.HOOKFunctionalOP, functional_ori_attr)
+    set_hook_attr(dist, wrap_distributed.HOOKDistributedOP, distributed_ori_attr)
+    set_hook_attr(torch._VF, wrap_vf.HOOKVfOP, vf_ori_attr)
+    if not is_gpu:
+        set_hook_attr(torch_npu, wrap_npu_custom.HOOKNpuOP, torch_npu_ori_attr)
+
+
+def restore_api():
+    set_ori_attr(torch.Tensor, wrap_tensor.HOOKTensor, tensor_ori_attr)
+    set_ori_attr(torch, wrap_torch.HOOKTorchOP, tensor_ori_attr)
+    set_ori_attr(torch.nn.functional, wrap_functional.HOOKFunctionalOP, functional_ori_attr)
+    set_ori_attr(dist, wrap_distributed.HOOKDistributedOP, distributed_ori_attr)
+    set_ori_attr(torch._VF, wrap_vf.HOOKVfOP, vf_ori_attr)
+    if not is_gpu:
+        set_ori_attr(torch_npu, wrap_npu_custom.HOOKNpuOP, torch_npu_ori_attr)
+
 
 def add_clear_overflow(func, pid):
     first_module = True
@@ -109,7 +167,7 @@ def register_hook_core(hook, **kwargs):
     if "overflow_check" in hook_name and not is_gpu:
         if hasattr(torch_npu._C, "_enable_overflow_npu"):
             torch_npu._C._enable_overflow_npu()
-            print_info_log("Enable overflow function success.")            
+            print_info_log("Enable overflow function success.")
         else:
             print_warn_log("Api '_enable_overflow_npu' is not exist, "
                            "the overflow detection function on milan platform maybe not work! "
@@ -125,6 +183,7 @@ def register_hook_core(hook, **kwargs):
     print_info_log("The {} hook function is successfully mounted to the model.".format(hook_name))
 
     initialize_hook(hook)
+    api_modularity()
 
 
 def init_dump_config(kwargs):
