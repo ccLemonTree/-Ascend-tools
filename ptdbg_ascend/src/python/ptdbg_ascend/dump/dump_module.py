@@ -18,12 +18,12 @@ def module_dump(module, dump_name):
     restore_api()
     if dump_name not in module_count:
         module_count[dump_name] = 1
-        dump_name += '0_'
+        dump_name += '_0_'
     else:
         module_count[dump_name] += 1
-        dump_name = dump_name + str(module_count[dump_name] - 1) + '_'
-    module.register_forward_hook(acc_cmp_dump(dump_name + "_forward", pid=pid))
-    module.register_backward_hook(acc_cmp_dump(dump_name + "_backward", pid=pid))
+        dump_name = dump_name + '_' + str(module_count[dump_name] - 1)
+    module.register_forward_hook(acc_cmp_dump(dump_name + "forward", pid=pid))
+    module.register_backward_hook(acc_cmp_dump(dump_name + "backward", pid=pid))
 
 
 def module_dump_end():
