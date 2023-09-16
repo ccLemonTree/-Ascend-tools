@@ -1,20 +1,29 @@
+import os
 import torch.nn as nn
 from ..common.utils import print_error_log, DumpException
 from .dump import acc_cmp_dump
 from ..hook_module.register_hook import restore_api, api_modularity
+
+module_count = {}
 
 
 def module_dump(module, dump_name):
     if not isinstance(module, nn.Module):
         print_error_log("The parameter:module in module_dump is not a Module subclass.")
         raise DumpException(DumpException.INVALID_PARAM_ERROR)
-    if not isinstance(module, str):
+    if not isinstance(dump_name, str):
         print_error_log("The parameter:dump_name in module_dump is not a str type.")
         raise DumpException(DumpException.INVALID_PARAM_ERROR)
-
+    pid = os.getpid()
     restore_api()
-    module.register_forward_hook(acc_cmp_dump(dump_name + "forward"))
-    module.register_backward_hook(acc_cmp_dump(dump_name + "backward"))
+    if dump_name not in module_count:
+        module_count[dump_name] = 1
+        dump_name += '0_'
+    else:
+        module_count[dump_name] += 1
+        dump_name = dump_name + str(module_count[dump_name] - 1) + '_'
+    module.register_forward_hook(acc_cmp_dump(dump_name + "_forward", pid=pid))
+    module.register_backward_hook(acc_cmp_dump(dump_name + "_backward", pid=pid))
 
 
 def module_dump_end():

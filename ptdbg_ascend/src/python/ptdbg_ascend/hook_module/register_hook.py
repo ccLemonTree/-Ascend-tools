@@ -57,7 +57,10 @@ def store_api_attr(ori_api_group, hook_api_group, ori_attr, hook_attr):
     for attr_name in dir(hook_api_group):
         if attr_name.startswith("wrap_"):
             hook_attr[attr_name] = getattr(hook_api_group, attr_name)
-            ori_attr[attr_name] = getattr(ori_api_group, attr_name[5:])
+            try:
+                ori_attr[attr_name] = getattr(ori_api_group, attr_name[5:])
+            except AttributeError:
+                print_warn_log("This torch package has no attribute %s" % attr_name[5:])
 
 
 def set_hook_attr(ori_api_group, hook_api_group, hook_attr):
@@ -112,7 +115,7 @@ def initialize_hook(hook):
 
 def api_modularity():
     set_hook_attr(torch.Tensor, wrap_tensor.HOOKTensor, tensor_hook_attr)
-    set_hook_attr(torch, wrap_torch.HOOKTorchOP, tensor_ori_attr)
+    set_hook_attr(torch, wrap_torch.HOOKTorchOP, torch_ori_attr)
     set_hook_attr(torch.nn.functional, wrap_functional.HOOKFunctionalOP, functional_ori_attr)
     set_hook_attr(dist, wrap_distributed.HOOKDistributedOP, distributed_ori_attr)
     set_hook_attr(torch._VF, wrap_vf.HOOKVfOP, vf_ori_attr)
@@ -122,7 +125,7 @@ def api_modularity():
 
 def restore_api():
     set_ori_attr(torch.Tensor, wrap_tensor.HOOKTensor, tensor_ori_attr)
-    set_ori_attr(torch, wrap_torch.HOOKTorchOP, tensor_ori_attr)
+    set_ori_attr(torch, wrap_torch.HOOKTorchOP, torch_ori_attr)
     set_ori_attr(torch.nn.functional, wrap_functional.HOOKFunctionalOP, functional_ori_attr)
     set_ori_attr(dist, wrap_distributed.HOOKDistributedOP, distributed_ori_attr)
     set_ori_attr(torch._VF, wrap_vf.HOOKVfOP, vf_ori_attr)
