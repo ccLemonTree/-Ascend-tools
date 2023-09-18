@@ -252,8 +252,8 @@ def match_op(npu_queue, bench_queue, fuzzy_match):
 
 def get_accuracy(result, n_dict, b_dict):
     index_out = 0
-    npu_stack_info = n_dict.get("stack_info", None)
-    bench_stack_info = b_dict.get("stack_info", None)
+    npu_stack_info = n_dict.get("stack_info", [''])
+    bench_stack_info = b_dict.get("stack_info", [''])
 
     for index, n_name in enumerate(n_dict["op_name"]):
         b_name = b_dict["op_name"][index]
@@ -278,6 +278,8 @@ def get_accuracy(result, n_dict, b_dict):
         result_item.append(err_msg)
         if npu_stack_info and bench_stack_info and index == 0:
             result_item.extend(npu_stack_info)
+        else:
+            result_item.append('')
 
         result.append(result_item)
 
@@ -295,7 +297,7 @@ def _do_multi_process(input_parma, result_path):
 
 def read_dump_path(result_path):
     try:
-        csv_pd = pd.read_csv(result_path)
+        csv_pd = pd.read_csv(result_path, keep_default_na=False)
         npu_dump_name_list = csv_pd.iloc[0:, 0].tolist()
         bench_dump_name_list = csv_pd.iloc[0:, 1].tolist()
         op_name_mapping_dict = {}
@@ -365,7 +367,7 @@ def compare_ops(idx, fusion_op_names, dump_path_dict, result_path, lock, input_p
 def _save_cmp_result(idx, cos_result, max_err_result, max_relative_err_result, err_msg, result_path, lock):
     lock.acquire()
     try:
-        csv_pd = pd.read_csv(result_path, dtype=str)
+        csv_pd = pd.read_csv(result_path, dtype=str, keep_default_na=False)
         process_num = idx[0]
         process_idx = idx[1]
         for i, _ in enumerate(cos_result):
@@ -375,7 +377,7 @@ def _save_cmp_result(idx, cos_result, max_err_result, max_relative_err_result, e
             csv_pd.loc[process_index, CompareConst.MAX_RELATIVE_ERR] = max_relative_err_result[i]
             csv_pd.loc[process_index, CompareConst.ERROR_MESSAGE] = err_msg[i]
             csv_pd.loc[process_index, CompareConst.ACCURACY] = check_accuracy(cos_result[i], max_err_result[i])
-        csv_pd.to_csv(result_path, index=False)
+        csv_pd.to_csv(result_path, index=False, na_rep='NaN')
     except FileNotFoundError as error:
         print(error)
         raise FileNotFoundError(error)
@@ -505,7 +507,8 @@ def compare_core(input_parma, output_path, npu_pkl, bench_pkl, stack_mode=False,
     file_name = add_time_as_suffix("compare_result" + suffix)
     file_path = os.path.join(os.path.realpath(output_path), file_name)
     check_file_not_exists(file_path)
-    with os.fdopen(os.open(file_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP), 'w+') as fout:
+    with os.fdopen(os.open(file_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP),
+                   'w+') as fout:
         result_df.to_csv(fout, index=False, na_rep='NaN')
 
     _do_multi_process(input_parma, file_path)
@@ -578,7 +581,7 @@ def compare_process(npu_pkl_handle, bench_pkl_handle, stack_mode, fuzzy_match):
 
 def get_un_match_accuracy(result, n_dict):
     index_out = 0
-    npu_stack_info = n_dict.get("stack_info", None)
+    npu_stack_info = n_dict.get("stack_info", [''])
     bench_name, bench_type, bench_shape = CompareConst.NAN, CompareConst.NAN, CompareConst.NAN
     for index, n_name in enumerate(n_dict["op_name"]):
         if n_name.find("input") != -1:
@@ -598,4 +601,6 @@ def get_un_match_accuracy(result, n_dict):
         result_item.append(err_msg)
         if npu_stack_info and index == 0:
             result_item.extend(npu_stack_info)
+        else:
+            result_item.append('')
         result.append(result_item)
