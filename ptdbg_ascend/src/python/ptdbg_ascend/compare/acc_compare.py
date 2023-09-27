@@ -495,8 +495,8 @@ def compare_core(input_parma, output_path, npu_pkl, bench_pkl, stack_mode=False,
     columns = [CompareConst.NPU_NAME, CompareConst.BENCH_NAME, CompareConst.NPU_DTYPE, CompareConst.BENCH_DTYPE,
                 CompareConst.NPU_SHAPE, CompareConst.BENCH_SHAPE, CompareConst.COSINE, CompareConst.MAX_ABS_ERR,
                    CompareConst.MAX_RELATIVE_ERR]
-    columns.extend([CompareConst.NPU_MAX, CompareConst.NPU_MIN, CompareConst.NPU_MEAN])
-    columns.extend([CompareConst.BENCH_MAX, CompareConst.BENCH_MIN, CompareConst.BENCH_MEAN])
+    columns.extend([CompareConst.NPU_MAX, CompareConst.NPU_MIN, CompareConst.NPU_MEAN, CompareConst.NPU_MD5])
+    columns.extend([CompareConst.BENCH_MAX, CompareConst.BENCH_MIN, CompareConst.BENCH_MEAN, CompareConst.BENCH_MD5])
     columns.extend([CompareConst.ACCURACY, CompareConst.ERROR_MESSAGE])
     if stack_mode:
         columns.extend([CompareConst.STACK])

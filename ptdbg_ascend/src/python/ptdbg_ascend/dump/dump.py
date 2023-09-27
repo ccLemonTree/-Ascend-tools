@@ -21,6 +21,7 @@ import os
 import numpy as np
 import torch
 import threading
+import hashlib
 
 from pathlib import Path
 
@@ -60,19 +61,22 @@ def get_not_float_tensor_info(data):
         tensor_max = []
         tensor_min = []
         tensor_mean = []
+        tensor_md5 = []
     elif len(data.shape) == 0:
         tensor_max = data.cpu().detach().float().numpy().tolist()
         tensor_min = data.cpu().detach().float().numpy().tolist()
         tensor_mean = data.cpu().detach().float().numpy().tolist()
+        tensor_md5 = hashlib.md5(data.cpu().detach().numpy().tostring()).hexdigest()
     else:
         tensor_max = torch._C._VariableFunctionsClass.max(data).cpu().detach().float().numpy().tolist()
         tensor_min = torch._C._VariableFunctionsClass.min(data).cpu().detach().float().numpy().tolist()
         tensor_mean = torch._C._VariableFunctionsClass.mean(data.float()).cpu().detach().float().numpy().tolist()
-    return get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean)
+        tensor_md5 = hashlib.md5(data.cpu().detach().numpy().tostring()).hexdigest()
+    return get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean, tensor_md5)
 
 
 def get_scalar_data_info(data):
-    summary_data = [data, data, data]
+    summary_data = [data, data, data, data]
     return DataInfo(data, data, summary_data, str(type(data)), str([]))
 
 
@@ -80,17 +84,18 @@ def get_float_tensor_info(data):
     tensor_max = torch._C._VariableFunctionsClass.max(data).cpu().detach().float().numpy().tolist()
     tensor_min = torch._C._VariableFunctionsClass.min(data).cpu().detach().float().numpy().tolist()
     tensor_mean = torch._C._VariableFunctionsClass.mean(data).cpu().detach().float().numpy().tolist()
-    return get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean)
+    tensor_md5 = hashlib.md5(data.cpu().detach().numpy().tostring()).hexdigest()
+    return get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean, tensor_md5)
 
 
-def get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean):
+def get_tensor_data_info(data, tensor_max, tensor_min, tensor_mean, tensor_md5):
     summary_data = []
     saved_tensor = data.contiguous().cpu().detach()
     if data.dtype == torch.bfloat16:
         saved_numpy = saved_tensor.to(torch.float32).numpy()
     else:
         saved_numpy = saved_tensor.numpy()
-    summary_data.extend([tensor_max, tensor_min, tensor_mean])
+    summary_data.extend([tensor_max, tensor_min, tensor_mean, tensor_md5])
     return DataInfo(data, saved_numpy, summary_data, str(data.dtype), tuple(data.shape))
 
 
