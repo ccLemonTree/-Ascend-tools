@@ -26,7 +26,8 @@ import pandas as pd
 
 from ..advisor.advisor import Advisor
 from ..common.utils import check_compare_param, add_time_as_suffix, \
-    print_warn_log, print_error_log, CompareException, Const, CompareConst, format_value, check_file_not_exists
+    print_warn_log, print_error_log, CompareException, Const,\
+    CompareConst, format_value, check_file_not_exists, check_file_valid
 
 
 def correct_data(result):
@@ -143,7 +144,8 @@ def check_type_shape_match(npu_struct, bench_struct):
         shape_match = npu_shape == bench_shape
         type_match = npu_type == bench_type
         if not type_match:
-            if [npu_type, bench_type] in [["torch.float16", "torch.float32"], ["torch.float32", "torch.float16"]]:
+            if [npu_type, bench_type] in [["torch.float16", "torch.float32"], ["torch.float32", "torch.float16"], 
+                                          ["torch.float16", "torch.bfloat16"], ["torch.bfloat16", "torch.float16"]]:
                 type_match = True
             else:
                 type_match = False
@@ -408,8 +410,12 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
     if npu_bench_name_list[1] == CompareConst.NAN:
         return CompareConst.NAN, CompareConst.NAN, CompareConst.NAN, CompareConst.NO_BENCH
     try:
-        n_value = np.load(os.path.join(input_parma.get("npu_dump_data_dir"), npu_bench_name_list[0] + ".npy"))
-        b_value = np.load(os.path.join(input_parma.get("bench_dump_data_dir"), npu_bench_name_list[1] + ".npy"))
+        n_path = os.path.join(input_parma.get("npu_dump_data_dir"), npu_bench_name_list[0] + ".npy")
+        b_path = os.path.join(input_parma.get("bench_dump_data_dir"), npu_bench_name_list[1] + ".npy")
+        check_file_valid(n_path)
+        check_file_valid(b_path)
+        n_value = np.load(n_path)
+        b_value = np.load(b_path)
     except IOError as error:
         return CompareConst.NAN, CompareConst.NAN, CompareConst.NAN, "Dump file:{} not found.".format(error.filename)
     if len(n_value.shape) == 0:

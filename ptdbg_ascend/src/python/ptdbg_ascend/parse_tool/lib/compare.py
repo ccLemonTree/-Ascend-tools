@@ -42,6 +42,7 @@ class Compare:
 
     def compare_vector(self, my_dump_path, golden_dump_path, result_dir):
         self.util.create_dir(result_dir)
+        self.util.check_path_valid(result_dir)
         cmd = '%s %s compare -m %s -g %s -out %s' % (
             self.util.python, self.call_msaccucmp, my_dump_path, golden_dump_path, result_dir
         )
@@ -56,6 +57,7 @@ class Compare:
             self.log.info("Convert all files in path: %s", dump_file)
             file_name = ""
         output = output if output else Const.DUMP_CONVERT_DIR
+        self.util.check_path_valid(output)
         convert = self.convert(dump_file, data_format, output)
         if convert == 0:
             convert_files = self.util.list_convert_files(output, file_name)
@@ -67,6 +69,7 @@ class Compare:
 
     def convert(self, dump_file, data_format, output):
         self.util.create_dir(output)
+        self.util.check_path_valid(output)
         if data_format:
             cmd = '%s %s convert -d %s -out %s -f %s' % (
                 self.util.python, self.call_msaccucmp, dump_file, output, data_format
@@ -81,8 +84,17 @@ class Compare:
         """Compare data"""
         if left is None or right is None:
             raise ParseException("invalid input or output")
-        left_data = np.load(left)
-        right_data = np.load(right)
+        try:
+            left_data = np.load(left)
+            right_data = np.load(right)
+        except UnicodeError as e:
+            self.log.error("%s %s" % ("UnicodeError", str(e)))
+            self.log.warning("Please check the npy file")
+            raise ParseException(ParseException.PARSE_UNICODE_ERROR)
+        except IOError:
+            self.log.error("Failed to load npy %s or %s." % (left, right))
+            raise ParseException(ParseException.PARSE_LOAD_NPY_ERROR)
+
         # save to txt
         if save_txt:
             self.util.save_npy_to_txt(left_data, left + ".txt")
@@ -120,7 +132,6 @@ class Compare:
             else:
                 data_right = np.pad(data_right, (0, data_left.shape[0] - data_right.shape[0]), 'constant')
         all_close = np.allclose(data_left, data_right, atol=al, rtol=rl)
-        # cos_sim = 1 - spatial.distance.cosine(data_left, data_right)
         cos_sim = np.dot(data_left, data_right) / (
                 np.sqrt(np.dot(data_left, data_left)) * np.sqrt(np.dot(data_right, data_right)))
         err_cnt = 0
