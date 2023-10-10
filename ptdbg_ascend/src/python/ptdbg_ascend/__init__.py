@@ -33,7 +33,10 @@ from .debugger.precision_debugger import PrecisionDebugger
 seed_all()
 
 def jit_script(obj, optimize=None, _frames_up=0, _rcb=None, example_input=None):
-    print_warn_log("The torch version is lower than 2.1, and the torch.jit.script will not work.")
+    print_warn_log("The torch_npu earlier than 2.1 does not support torch.jit.script. \
+                   Therefore, to ensure that the dump data of the GPU and NPU is consistent, \
+                    when the torch version is earlier than 2.1, torch.jit.script will be disabled \
+                    on both the GPU and NPU.")
     return obj
 
 if not torch_without_guard_version:
