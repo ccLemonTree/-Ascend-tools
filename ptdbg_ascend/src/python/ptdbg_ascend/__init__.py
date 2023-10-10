@@ -32,7 +32,7 @@ from .debugger.debugger_config import DebuggerConfig
 from .debugger.precision_debugger import PrecisionDebugger
 seed_all()
 
-def jit_script(obj, optimize = None, _frames_up = 0, _rcb = None, example_input =  None):
+def jit_script(obj, optimize=None, _frames_up=0, _rcb=None, example_input=None):
     print_warn_log("The torch version is lower than 2.1, and the torch.jit.script will not work.")
     return obj
 
