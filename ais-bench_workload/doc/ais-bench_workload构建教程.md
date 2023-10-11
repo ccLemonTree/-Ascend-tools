@@ -5,7 +5,7 @@ ais-bench标准化性能测试软件，又称AI Server Benchmark软件，是根�
 
 ais-bench_workload是ais-bench提供用于构建ais-bench性能测试软件包并进行测试的负载工具。
 
-本文档主要介绍如何**搭建ais-bench_workload构建环境**并在该环境下**构建推理和训练场景的ais-bench性能测试软件包。  **
+本文档主要介绍如何**搭建ais-bench_workload构建环境**并在该环境下**构建推理和训练场景的ais-bench性能测试软件包**。
 ais-bench_workload支持快速构建和标准构建。其中快速构建仅支持mindspore框架的bert和resnet两个典型模型的性能测试软件包构建。通过构建脚本扩展，标准构建能支持当前提供的所有模型的性能测试软件包构建。 
 
 ## 1. 搭建ais-bench_workload构建环境
@@ -13,31 +13,33 @@ ais-bench_workload支持快速构建和标准构建。其中快速构建仅支�
 
 ais-bench_workload构建支持在Windows和Linux系统下进行，要求如下：
 
-- **Windows系统：**Windows7及以上版本；安装git和winrar，版本不限。
+- **Windows系统**：Windows7及以上版本；安装git和winrar，版本不限。
 
-- **Linux系统：**系统版本无限制；安装git和unrar，版本不限。  
+- **Linux系统**：系统版本无限制；安装git和unrar，版本不限。  
 
   其中git、winrar和unrar的下载与安装，请用户自行完成，本文不详细描述。
 
 ### 1.2 源码下载
 ais-bench_workload的工作目录保存在ais-bench源码包的tools目录下，可以通过以下两种方式下载ais-bench源码包：  
 
-+ git clone下载[tools](https://gitee.com/ascend/tools)仓库代码  
-```
-    git clone https://gitee.com/ascend/tools.git
-```
++ git clone下载[tools](https://gitee.com/ascend/tools)仓库代码
+
+  ```
+  git clone https://gitee.com/ascend/tools.git
+  ```
+
 ​       该方式直接下载码云tools仓库master分支源码。
 
-+ 在线下载源码压缩包  
++ 在线下载源码压缩包
   访问tools仓库网页：https://gitee.com/ascend/tools  ， 点击“克隆/下载”按钮，在弹出的窗口中点击“下载ZIP”按钮进行下载。
 
   该方式默认下载的是master分支ais-bench源码包为压缩包tools-master.zip，解压后tools目录默认名字是tools-master 。
 
 ### 1.3 工作目录
 
-​     获取ais-bench源码包后，需要在ais-bench_workload工作目录下执行构建操作。ais-bench_workload工作目录为tools目录下的子目录，目录结构如下：
+获取ais-bench源码包后，需要在ais-bench_workload工作目录下执行构建操作。ais-bench_workload工作目录为tools目录下的子目录，目录结构示例如下：
 
-仅展示构建需要部分
+仅展示构建需要部分。
 
 ```bash
 ais-bench_workload
@@ -100,7 +102,7 @@ ais-bench_workload
 
 支持构建环境：
 
-- **Windows系统：**git bash--Mircrosoft Windows git命令的模拟终端
+- **Windows系统**：git bash--Mircrosoft Windows git命令的模拟终端
 - **Linux系统**
 
 要求操作系统处于稳定的联网状态，主要保证能够顺利下载ais-bench stubs基础测试工具包，可以先执行curl http://www.aipubservice.com测试。
@@ -109,12 +111,12 @@ ais-bench_workload
 
 #### 2.1.3 构建指令  
 
-指令格式：bash ./download_and_build.sh {version} {type}  
+指令格式：bash ./download_and_build.sh {version} {type}
 参数说明：
 
 | 参数      | 说明                                                         |
 | --------- | ------------------------------------------------------------ |
-| {version} | 框架版本号，必选。取值需通过ais-bench_workload工作目录具体模型目录下的版本文件确认支持的版本号。快速构建仅支持bert和resnet模型。故可配置的版本号为：{type}参数为“modelarts”时，可配置为r1.3、r1.5、r1.7；未配置{type}参数时可配置为r1.5、r1.6、r1.7、r1.8、r1.9。 |
+| {version} | 框架版本号，必选。取值需通过ais-bench_workload\src目录的具体模型目录下的版本文件确认支持的版本号。快速构建仅支持bert和resnet模型。故可配置的版本号为：{type}参数为“modelarts”时，可配置为r1.3、r1.5、r1.7、r1.8、r1.9、r1.10、r2.0、r2.1、r2.2；未配置{type}参数时可配置为r1.5、r1.6、r1.7、r1.8、r1.9、r1.10、r2.0、r2.1、r2.2。 |
 | {type}    | 线上或离线环境，可选。取值为“modelarts”，表示构建线上环境的性能测试软件包；不配置本参数时，表示构建离线环境的性能测试软件包。 |
 
 #### 2.1.4 构建操作
@@ -147,7 +149,7 @@ Windows系统需预先安装git软件。在ais-bench_workload工作目录下鼠�
 
 标准构建是通过构建指令指定具体模型执行构建性能测试软件包的操作，相比快速构建，指令更丰富，适用模型更多且涵盖推理和训练场景。
 
-#### 2.2 约束
+#### 2.2.2 约束
 
 - 仅支持在Linux系统下执行构建操作。
 - 要求操作系统处于稳定的联网状态，主要是保证能够顺利下载ais-bench stubs基础测试工具包。可以先执行curl http://www.aipubservice.com测试网络是否畅通。
@@ -161,7 +163,9 @@ ais-bench stubs基础测试工具包用于选择构建测试软件包适用的aa
 
 访问[面向人工智能基础技术及应用的检验检测基础服务平台](http://www.aipubservice.com/#/show/compliance/detail/127)， 通过“成果展示”->“标准符合性测试”->“人工智能服务器系统性能测试”， 进入“人工智能服务器系统性能测试”页面，在“测试工具”章节下载Stubs压缩包到本地，将Stubs压缩包解压到ais-bench_workload/build目录下。
 
-执行操作后，ais-bench_workload/build目录结构如下:
+说明：若无法单击链接下载，请右键复制链接后再重新启动一个浏览器页签粘贴链接下载。
+
+执行操作后，ais-bench_workload/build目录结构如下：
 
 ```
 ais-bench_workload
@@ -187,16 +191,16 @@ ais-bench_workload
 
 
 
-##### 2.2.5 构建操作
+#### 2.2.5 构建操作
 
-**训练场景示例如下：**
+**训练场景示例如下**：
 
 + 构建aarch64架构训练场景huawei mindspore框架r1.7版本resnet模型 离线运行的性能测试软件包  
   ./build.sh  ./Ais-Benchmark-Stubs-aarch64-1.0.tar.gz train huawei train_mindspore_resnet r1.7
 + 构建aarch64架构训练场景huawei mindspore框架r1.7版本resnet模型modelarts线上运行的性能测试软件包  
   ./build.sh  ./Ais-Benchmark-Stubs-aarch64-1.0.tar.gz train huawei train_mindspore_resnet r1.7 modelarts
 
-**推理场景示例如下：**
+**推理场景示例如下**：
 
 + 构建aarch64架构推理场景vision分类classification_and_detection模型的性能测试软件包  
   ./build.sh ../output/Ais-Benchmark-Stubs-aarch64-1.0.tar.gz inference vision classification_and_detection
