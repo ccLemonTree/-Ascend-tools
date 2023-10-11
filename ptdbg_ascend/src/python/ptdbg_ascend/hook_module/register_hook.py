@@ -21,7 +21,7 @@ import os
 import torch
 import torch.distributed as dist
 
-from . import wrap_torch, wrap_functional, wrap_tensor, wrap_vf, wrap_distributed
+from . import wrap_torch, wrap_functional, wrap_tensor, wrap_vf, wrap_distributed, wrap_aten
 from .hook_module import HOOKModule
 from .wrap_functional import remove_dropout
 from ..common.utils import check_file_or_directory_path, print_error_log, CompareException, Const, \
@@ -65,6 +65,11 @@ def initialize_hook(hook):
                 setattr(torch_npu.distributed, attr_name[5:], getattr(wrap_distributed.HOOKDistributedOP, attr_name))
                 setattr(torch_npu.distributed.distributed_c10d, attr_name[5:],
                         getattr(wrap_distributed.HOOKDistributedOP, attr_name))
+
+    wrap_aten.wrap_aten_ops_and_bind(hook)
+    for attr_name in dir(wrap_aten.HOOKAtenOP):
+        if attr_name.startswith("wrap_"):
+            setattr(torch.ops.aten, attr_name[5:], getattr(wrap_aten.HOOKAtenOP, attr_name))
 
     wrap_vf.wrap_vf_ops_and_bind(hook)
     for attr_name in dir(wrap_vf.HOOKVfOP):
