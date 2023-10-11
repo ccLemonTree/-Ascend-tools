@@ -53,7 +53,7 @@ class AtenOPTemplate(HOOKModule):
 
     @torch_device_guard
     def forward(self, *args, **kwargs):
-        return aten_func[self.op_name_](*args, **kwargs)
+        return aten_func.get(self.op_name_)(*args, **kwargs)
 
 
 def wrap_aten_op(op_name, hook):

@@ -26,7 +26,7 @@ import pandas as pd
 
 from ..advisor.advisor import Advisor
 from ..common.utils import check_compare_param, add_time_as_suffix, \
-    print_warn_log, print_error_log, CompareException, Const,\
+    print_warn_log, print_error_log, CompareException, Const, \
     CompareConst, format_value, check_file_not_exists, check_file_valid
 
 
@@ -88,13 +88,13 @@ def get_max_relative_err(n_value, b_value):
     np.seterr(divide='ignore', invalid='ignore')
     if b_value.dtype in CompareConst.FLOAT_TYPE:
         zero_mask = (b_value == 0)
-        b_value[zero_mask] += np.finfo(b_value.dtype).eps 
-        n_value[zero_mask] += np.finfo(b_value.dtype).eps 
+        b_value[zero_mask] += np.finfo(b_value.dtype).eps
+        n_value[zero_mask] += np.finfo(b_value.dtype).eps
     else:
         n_value, b_value = n_value.astype(float), b_value.astype(float)
         zero_mask = (b_value == 0)
-        b_value[zero_mask] += np.finfo(float).eps 
-        n_value[zero_mask] += np.finfo(float).eps 
+        b_value[zero_mask] += np.finfo(float).eps
+        n_value[zero_mask] += np.finfo(float).eps
     relative_err = np.divide((n_value - b_value), b_value)
     max_relative_err = np.max(np.abs(relative_err))
     if np.isnan(max_relative_err):
@@ -144,7 +144,7 @@ def check_type_shape_match(npu_struct, bench_struct):
         shape_match = npu_shape == bench_shape
         type_match = npu_type == bench_type
         if not type_match:
-            if [npu_type, bench_type] in [["torch.float16", "torch.float32"], ["torch.float32", "torch.float16"], 
+            if [npu_type, bench_type] in [["torch.float16", "torch.float32"], ["torch.float32", "torch.float16"],
                                           ["torch.float16", "torch.bfloat16"], ["torch.bfloat16", "torch.float16"]]:
                 type_match = True
             else:
@@ -252,8 +252,8 @@ def match_op(npu_queue, bench_queue, fuzzy_match):
 
 def get_accuracy(result, n_dict, b_dict):
     index_out = 0
-    npu_stack_info = n_dict.get("stack_info", [''])
-    bench_stack_info = b_dict.get("stack_info", [''])
+    npu_stack_info = n_dict.get("stack_info", None)
+    bench_stack_info = b_dict.get("stack_info", None)
 
     for index, n_name in enumerate(n_dict["op_name"]):
         b_name = b_dict["op_name"][index]
@@ -278,8 +278,6 @@ def get_accuracy(result, n_dict, b_dict):
         result_item.append(err_msg)
         if npu_stack_info and bench_stack_info and index == 0:
             result_item.extend(npu_stack_info)
-        else:
-            result_item.append('')
 
         result.append(result_item)
 
@@ -297,7 +295,7 @@ def _do_multi_process(input_parma, result_path):
 
 def read_dump_path(result_path):
     try:
-        csv_pd = pd.read_csv(result_path, keep_default_na=False)
+        csv_pd = pd.read_csv(result_path)
         npu_dump_name_list = csv_pd.iloc[0:, 0].tolist()
         bench_dump_name_list = csv_pd.iloc[0:, 1].tolist()
         op_name_mapping_dict = {}
@@ -356,7 +354,10 @@ def compare_ops(idx, fusion_op_names, dump_path_dict, result_path, lock, input_p
             print("start comapre: {}".format(op_name))
         cos_sim, max_abs_err, max_relative_err, err_msg = compare_by_op(op_name, dump_path_dict, input_parma)
         if is_print_compare_log:
-            print("[{}] Compare result: cosine {}, max_abs_err {}, max_relative_err {}, {}".format(op_name, cos_sim, max_abs_err, max_relative_err, err_msg))
+            print("[{}] Compare result: cosine {}, max_abs_err {}, max_relative_err {}, {}".format(op_name, cos_sim,
+                                                                                                   max_abs_err,
+                                                                                                   max_relative_err,
+                                                                                                   err_msg))
         cos_result.append(cos_sim)
         max_err_result.append(max_abs_err)
         max_relative_err_result.append(max_relative_err)
@@ -367,7 +368,7 @@ def compare_ops(idx, fusion_op_names, dump_path_dict, result_path, lock, input_p
 def _save_cmp_result(idx, cos_result, max_err_result, max_relative_err_result, err_msg, result_path, lock):
     lock.acquire()
     try:
-        csv_pd = pd.read_csv(result_path, dtype=str, keep_default_na=False)
+        csv_pd = pd.read_csv(result_path, dtype=str)
         process_num = idx[0]
         process_idx = idx[1]
         for i, _ in enumerate(cos_result):
@@ -377,7 +378,7 @@ def _save_cmp_result(idx, cos_result, max_err_result, max_relative_err_result, e
             csv_pd.loc[process_index, CompareConst.MAX_RELATIVE_ERR] = max_relative_err_result[i]
             csv_pd.loc[process_index, CompareConst.ERROR_MESSAGE] = err_msg[i]
             csv_pd.loc[process_index, CompareConst.ACCURACY] = check_accuracy(cos_result[i], max_err_result[i])
-        csv_pd.to_csv(result_path, index=False, na_rep='NaN')
+        csv_pd.to_csv(result_path, index=False)
     except FileNotFoundError as error:
         print(error)
         raise FileNotFoundError(error)
@@ -436,11 +437,10 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
         err_msg = " Dtype of NPU and bench Tensor do not match."
     else:
         err_msg = ""
-    
+
     n_value, b_value = handle_inf_nan(n_value, b_value)
     if n_value is CompareConst.NAN or b_value is CompareConst.NAN:
-        return "N/A", "N/A", "N/A",  "The position of inf or nan in NPU and bench Tensor do not match."
-        
+        return "N/A", "N/A", "N/A", "The position of inf or nan in NPU and bench Tensor do not match."
 
     n_value = n_value.reshape(-1).astype(float)
     b_value = b_value.reshape(-1).astype(float)
@@ -495,8 +495,8 @@ def compare_core(input_parma, output_path, npu_pkl, bench_pkl, stack_mode=False,
     bench_pkl.close()
 
     columns = [CompareConst.NPU_NAME, CompareConst.BENCH_NAME, CompareConst.NPU_DTYPE, CompareConst.BENCH_DTYPE,
-                CompareConst.NPU_SHAPE, CompareConst.BENCH_SHAPE, CompareConst.COSINE, CompareConst.MAX_ABS_ERR,
-                   CompareConst.MAX_RELATIVE_ERR]
+               CompareConst.NPU_SHAPE, CompareConst.BENCH_SHAPE, CompareConst.COSINE, CompareConst.MAX_ABS_ERR,
+               CompareConst.MAX_RELATIVE_ERR]
     columns.extend([CompareConst.NPU_MAX, CompareConst.NPU_MIN, CompareConst.NPU_MEAN])
     columns.extend([CompareConst.BENCH_MAX, CompareConst.BENCH_MIN, CompareConst.BENCH_MEAN])
     columns.extend([CompareConst.ACCURACY, CompareConst.ERROR_MESSAGE])
@@ -509,7 +509,7 @@ def compare_core(input_parma, output_path, npu_pkl, bench_pkl, stack_mode=False,
     check_file_not_exists(file_path)
     with os.fdopen(os.open(file_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP),
                    'w+') as fout:
-        result_df.to_csv(fout, index=False, na_rep='NaN')
+        result_df.to_csv(fout, index=False)
 
     _do_multi_process(input_parma, file_path)
     if auto_analyze:
@@ -581,7 +581,7 @@ def compare_process(npu_pkl_handle, bench_pkl_handle, stack_mode, fuzzy_match):
 
 def get_un_match_accuracy(result, n_dict):
     index_out = 0
-    npu_stack_info = n_dict.get("stack_info", [''])
+    npu_stack_info = n_dict.get("stack_info", None)
     bench_name, bench_type, bench_shape = CompareConst.NAN, CompareConst.NAN, CompareConst.NAN
     for index, n_name in enumerate(n_dict["op_name"]):
         if n_name.find("input") != -1:
@@ -595,12 +595,10 @@ def get_un_match_accuracy(result, n_dict):
         result_item = [n_name, bench_name, n_struct[0], bench_type, n_struct[1], bench_shape, " ", " ", " "]
         summery_data = n_dict.get("summery")[index]
         result_item.extend(summery_data)
-        summery_data = [CompareConst.NAN]*3
+        summery_data = [CompareConst.NAN] * 3
         result_item.extend(summery_data)
         result_item.append(accuracy_check_res)
         result_item.append(err_msg)
         if npu_stack_info and index == 0:
             result_item.extend(npu_stack_info)
-        else:
-            result_item.append('')
         result.append(result_item)
