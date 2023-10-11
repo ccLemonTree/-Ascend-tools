@@ -1,13 +1,34 @@
 ## FAQ
 ## 工具使用
-### 1.环境变量方式导入ptdbg_ascend
+### 1. 环境变量方式导入ptdbg_ascend
 当需要使用export PYTHONPATH的方法导入ptdbg_ascend的时候，需要在tools/ptdbg_ascend/src/python/ptdbg_ascend/common的目录下，手动添加一个version.py，并加上以下版本号信息，其中‘3.4’为当前ptdbg_ascend的版本
 
 ```
 __version__ = '3.4'
 ```
 
+### 2. 在同一个目录多次执行dump会冲突吗？
+
+会，同一个目录多次dump，会覆盖上一次结果，可以使用dump_tag参数修改dump目录名称。
+
+### 3. 一个网络中包含多个model，register hook中传入哪一个model？
+
+传入任意一个model即可，工具会自动dump所有model。
+
+### 4. 如何dump算子级的数据？
+
+需要使用acl dump模式，即在dump操作中配置mode="acl"或dump_mode='acl'。
+
+### 5. 工具比对发现NPU和标杆数据的API无法完全对齐？
+
+torch版本和硬件差异属于正常情况。
+
+### 6. 在多个step后loss收敛和标杆数据有差异，网络存在累计误差，如何检查是哪一个API存在精度问题？
+
+可以使用[精度预检工具](https://gitee.com/ascend/att/tree/master/debug/accuracy_tools/api_accuracy_checker)进行检查。
+
 ## 异常情况
+
 ### 1. 单机多卡场景dump目录下只生成一个rank目录或pkl文件格式损坏
 
 **故障现象**
@@ -98,3 +119,15 @@ compare(dump_result_param, "./output", stack_mode=True)
 
 - 请检查register_hook是否写在了set_dump_path前面，register_hook必须在set_dump_path后调用
 - 请检查是否写了多个register_hook或者set_dump_path，如有，请保留一个register_hook或者set_dump_path
+
+### 12. 使用dataloader后raise异常Exception: ptdbg: exit after iteration [x, x, x]
+
+正常现象，dataloader通过raise结束程序，堆栈信息可忽略。
+
+### 13. 添加ptdbg_ascend工具后截取操作报错：IndexError: too many indices for tensor of dimension x
+
+删除ptdbg_ascend工具的hook_module目录下yaml文件中的`- __getitem__`。
+
+### 14. 工具报错：AssertionError: Please register hooks to nn.Module
+
+请在model示例化之后配置register hook。
