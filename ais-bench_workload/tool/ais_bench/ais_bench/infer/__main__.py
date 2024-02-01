@@ -112,8 +112,8 @@ def run_inference(session, args, inputs, out_array=False):
     return outputs
 
 # tensor to loop infer
-def infer_loop_tensor_run(session, args, intensors_desc, infileslist, output_prefix):
-    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc='Inference tensor Processing')):
+def infer_loop_tensor_run(session, args, intensors_desc, infileslist, output_prefix, index):
+    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc=f'Inference tensor Processing, device-{args.device}', position=index, mininterval=7,ncols=140)):
         intensors = []
         for j, files in enumerate(infiles):
             tensor = get_tensor_from_files_list(files, session, intensors_desc[j].realsize, args.pure_data_type, args.no_combine_tensor_mode)
@@ -124,8 +124,8 @@ def infer_loop_tensor_run(session, args, intensors_desc, infileslist, output_pre
             save_tensors_to_file(outputs, output_prefix, infiles, args.outfmt, i, args.output_batchsize_axis)
 
 # files to loop iner
-def infer_loop_files_run(session, args, intensors_desc, infileslist, output_prefix):
-    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc='Inference files Processing')):
+def infer_loop_files_run(session, args, intensors_desc, infileslist, output_prefix, index):
+    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc=f'Inference tensor Processing, device-{args.device}', position=index, mininterval=7,ncols=140)):
         intensors = []
         for j, files in enumerate(infiles):
             real_files = convert_real_files(files)
@@ -137,12 +137,12 @@ def infer_loop_files_run(session, args, intensors_desc, infileslist, output_pref
             save_tensors_to_file(outputs, output_prefix, infiles, args.outfmt, i, args.output_batchsize_axis)
 
 # First prepare the data, then execute the reference, and then write the file uniformly
-def infer_fulltensors_run(session, args, intensors_desc, infileslist, output_prefix):
+def infer_fulltensors_run(session, args, intensors_desc, infileslist, output_prefix, index):
     outtensors = []
     intensorslist = create_intensors_from_infileslist(infileslist, intensors_desc, session, args.pure_data_type, args.no_combine_tensor_mode)
 
     #for inputs in intensorslist:
-    for inputs in tqdm(intensorslist, file=sys.stdout, desc='Inference Processing full'):
+    for inputs in tqdm(intensorslist, file=sys.stdout, desc=f'Inference tensor Processing, device-{args.device}', position=index, mininterval=7,ncols=140):
         outputs = run_inference(session, args, inputs)
         outtensors.append(outputs)
 
@@ -152,8 +152,8 @@ def infer_fulltensors_run(session, args, intensors_desc, infileslist, output_pre
             save_tensors_to_file(outputs, output_prefix, infileslist[i], args.outfmt, i, args.output_batchsize_axis)
 
 # loop numpy array to infer
-def infer_loop_array_run(session, args, intensors_desc, infileslist, output_prefix):
-    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc='Inference array Processing')):
+def infer_loop_array_run(session, args, intensors_desc, infileslist, output_prefix, index):
+    for i, infiles in enumerate(tqdm(infileslist, file=sys.stdout, desc=f'Inference tensor Processing, device-{args.device}', position=index, mininterval=7,ncols=140)):
         innarrays = []
         for j, files in enumerate(infiles):
             narray = get_narray_from_files_list(files, intensors_desc[j].realsize, args.pure_data_type)
@@ -327,13 +327,13 @@ def main(args, index=0, msgq=None):
     start_time = time.time()
 
     if args.run_mode == "array":
-        infer_loop_array_run(session, args, intensors_desc, infileslist, output_prefix)
+        infer_loop_array_run(session, args, intensors_desc, infileslist, output_prefix, index)
     elif args.run_mode == "files":
-        infer_loop_files_run(session, args, intensors_desc, infileslist, output_prefix)
+        infer_loop_files_run(session, args, intensors_desc, infileslist, output_prefix, index)
     elif args.run_mode == "full":
-        infer_fulltensors_run(session, args, intensors_desc, infileslist, output_prefix)
+        infer_fulltensors_run(session, args, intensors_desc, infileslist, output_prefix, index)
     elif args.run_mode == "tensor":
-        infer_loop_tensor_run(session, args, intensors_desc, infileslist, output_prefix)
+        infer_loop_tensor_run(session, args, intensors_desc, infileslist, output_prefix, index)
     else:
         raise RuntimeError('wrong run_mode:{}'.format(args.run_mode))
 
