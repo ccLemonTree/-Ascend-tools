@@ -27,12 +27,7 @@ The result of multiplication calculation is correct, MindSpore has been installe
 ### 单机多卡与多机多卡的区别
 单机多卡执行负载，只在单机环境上部署和运行即可；多机多卡执行负载时，多机就是多个计算节点，管理节点必须是其中一个计算节点。<br>
 **多机多卡需注意**
-1. 如果管理节点不是计算节点，管理节点也需要安装与计算节点相同版本的mindspore，也需要安装训练负载包中的mindformers，mindformers的安装方式如下：
-```bash
-cd train_huawei_train_mindspore_llama-Ais-Benchmark-Stubs-<arch>-2.0-r2.2/code/code
-pip install .
-```
-2. 为确保能操作计算节点的数据，管理节点需要是root用户
+- 为确保能操作计算节点的数据，管理节点需要是root用户
 ## 负载包中文件夹主要目录结构
 
 ```
@@ -62,7 +57,6 @@ pip install .
 └── STUBS_PACKAGE_INTRO.md # Stubs被测试者接入使用文档
 ```
 - **后续对于相对路径的描述都是相对于负载包中的一级目录，例如 ./ais-bench-stubs表示Stubs主程序**
-- 管理节点安装mindformer需在code/code目录下执行`pip3 install .`
 ## 资源准备
 ### 前置声明
 - 运行glm2训练的Mindspore/mindformers的代码全部在`./code/code`文件夹中，资源的准备参考[glm2资源准备](https://gitee.com/mindspore/mindformers/blob/ac5bb9ec8d1ea85fd2021ca5c6f13b6ae821c270/docs/model_cards/glm2.md),具体资源的参考详见本章其他小节。
