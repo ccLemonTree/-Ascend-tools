@@ -45,7 +45,6 @@ The result of multiplication calculation is correct, MindSpore has been installe
 └── STUBS_PACKAGE_INTRO.md # Stubs被测试者接入使用文档
 ```
 - **后续对于相对路径的描述都是相对于负载包中的一级目录，例如 ./ais-bench-stubs表示Stubs主程序**
-- 运行环境安装mindformer需在code/code目录下执行`pip3 install .`
 ## 资源准备
 ### 前置声明
 - 运行glm2训练的Mindspore/mindformers的代码全部在`./code/code`文件夹中，资源的准备参考[glm2资源准备](https://gitee.com/mindspore/mindformers/blob/ac5bb9ec8d1ea85fd2021ca5c6f13b6ae821c270/docs/model_cards/glm2.md),具体资源的参考详见本章其他小节。
