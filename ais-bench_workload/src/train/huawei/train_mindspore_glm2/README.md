@@ -120,6 +120,20 @@ export RANK_TABLE_FILE=./hccl_xxxx_8p.json # 配置为生成的rank table路径�
 - 前置声明：所有修改路径均为绝对路径
 - 需要修改code/run_glm2_6b_finetune_eval.yaml:
 ```
+processor:
+  return_tensors: ms
+  tokenizer:
+    type: ChatGLM2Tokenizer
+    bos_token: '<sop>'
+    eos_token: '<eop>'
+    end_token: '</s>'
+    mask_token: '[MASK]'
+    gmask_token: '[gMASK]'
+    pad_token: '<pad>'
+    unk_token: '<unk>'
+    vocab_file: "/path/to/tokenizer.model" # 需要修改为实际tokenizer.model路径
+  type: GLMProcessor
+
 train_dataset: &train_dataset
   data_loader:
     type: ADGenDataLoader
@@ -175,20 +189,6 @@ eval_dataset: &eval_dataset
 eval_dataset_task:
   type: KeyWordGenDataset
   dataset_config: *eval_dataset
-
-processor:
-  return_tensors: ms
-  tokenizer:
-    type: ChatGLM2Tokenizer
-    bos_token: '<sop>'
-    eos_token: '<eop>'
-    end_token: '</s>'
-    mask_token: '[MASK]'
-    gmask_token: '[gMASK]'
-    pad_token: '<pad>'
-    unk_token: '<unk>'
-    vocab_file: "/path/to/tokenizer.model" # 需要修改为实际tokenizer.model路径
-  type: GLMProcessor
 ```
 
 - 修改code/run_glm2_6b_finetune.yaml**同样需要修改上述的部分**，另外把文件开头的load_checkpoint设置为glm2的实际ckpt路径：
