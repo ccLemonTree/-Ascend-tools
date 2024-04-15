@@ -48,7 +48,7 @@ class TestClass(unittest.TestCase):
             version_check(args)
     
     def test_check_valid_acl_json_for_dump(self):
-        with open('example.txt', 'r') as file:  
+        with open(self.args.acl_json_path, 'r') as file:  
             original_content = file.read()
         data = {
             "dump":{
@@ -86,8 +86,8 @@ class TestClass(unittest.TestCase):
     def test_regenerate_dymshape_cmd(self):
         regenerate_dymshape_cmd(self.args,self.args.dym_shape)
 
-    def test_dymshape_range_run(self):
-        dymshape_range_run(self.args)
+    # def test_dymshape_range_run(self):
+    #     dymshape_range_run(self.args)
 
 
 

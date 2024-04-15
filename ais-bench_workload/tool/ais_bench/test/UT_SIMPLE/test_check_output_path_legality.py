@@ -28,13 +28,13 @@ class TestClass:
         value = ""
         check_output_path_legality(value)
         current_directory =os.getcwd()
-        value = os.path.join(current_directory,"/testdata/resnet50/not_write_output")
+        value = os.path.join(current_directory,"testdata/resnet50/not_write_output")
         os.mkdir(value)
         os.chmod(value,0)
         with pytest.raises(Exception):
             check_output_path_legality(value)
         os.rmdir(value)
-        value = os.path.join(current_directory,"/testdata/resnet50/not_exist_path")
+        value = os.path.join(current_directory,"testdata/resnet50/not_exist_path")
         with pytest.raises(Exception):
             check_output_path_legality(value)
 
