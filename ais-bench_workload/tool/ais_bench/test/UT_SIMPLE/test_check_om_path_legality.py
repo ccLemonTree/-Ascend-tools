@@ -26,17 +26,17 @@ class TestClass:
     @classmethod
     def test_check_om_path_legality(self):
         current_directory =os.getcwd()
-        value = os.path.join(current_directory,"/testdata/resnet50/model/not_read_pth_resnet50_bs1.om")
-        with open(value):
+        value = os.path.join(current_directory,"testdata/resnet50/model/not_read_pth_resnet50_bs1.om")
+        with open(value,'w'):
             pass
         os.chmod(value,0)
         with pytest.raises(Exception):
             check_om_path_legality(value)
         os.remove(value)
-        value = os.path.join(current_directory,"/testdata/resnet50/model/pth_resnet50_bs1.onnx")
+        value = os.path.join(current_directory,"testdata/resnet50/model/pth_resnet50_bs1.onnx")
         with pytest.raises(Exception):
             check_om_path_legality(value)
-        value = os.path.join(current_directory,"/testdata/resnet50/model/not_exist_pth_resnet50_bs1.om")
+        value = os.path.join(current_directory,"testdata/resnet50/model/not_exist_pth_resnet50_bs1.om")
         with pytest.raises(Exception):
             check_om_path_legality(value)
 
