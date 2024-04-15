@@ -48,7 +48,7 @@ class TestClass:
     def test_add_sample_id_outfiles(self):
         sample_id = 0
         outfiles = "outfile1"
-        self.summary.add_sample_id_outfile(sample_id, outfiles)
+        self.summary.append_sample_id_outfile(sample_id, outfiles)
 
     def test_add_args(self):
         args = "args"

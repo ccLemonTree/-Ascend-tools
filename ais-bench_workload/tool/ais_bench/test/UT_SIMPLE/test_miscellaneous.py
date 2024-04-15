@@ -49,18 +49,13 @@ class TestClass(unittest.TestCase):
     
     def test_check_valid_acl_json_for_dump(self):
         with open(self.args.acl_json_path, 'r') as file:  
-            original_content = file.read()
-        data = {
-            "dump":{
-                "dump_list":get_model_name(self.args.model),
-                "dump_path":self.args.output_dirname,
-            }
-        }
-        with open(self.args.acl_json_path,'a+') as file:
-            json.dump(data, file)
+            original_content = json.load(file)
+            data = json.loads(file)
+        data['dump']['dump_list'] =get_model_name(self.args.model)
+        data['dump']['dump_path'] =self.args.output_dirname
+        with open(self.args.acl_json_path,'w+') as file:
+            json.dump(data, file,indent=4)
         check_valid_acl_json_for_dump(self.args.acl_json_path,self.args.model)
-        with open(self.args.acl_json_path,'w') as file:
-            file.write(original_content)
     def test_get_acl_json_path(self):
         get_acl_json_path(self.args)
         self.args.profiler = True
