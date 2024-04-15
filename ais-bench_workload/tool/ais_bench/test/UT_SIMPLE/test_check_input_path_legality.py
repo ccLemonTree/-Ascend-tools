@@ -27,11 +27,14 @@ class TestClass:
     def test_check_input_path_legality(self):
         value = ""
         check_input_path_legality(value)
-        current_directory =os.getcwd
-        value = os.path.join(current_directory,"../testdata/resnet50/not_read_input")
+        current_directory =os.getcwd()
+        value = os.path.join(current_directory,"/testdata/resnet50/not_read_input")
+        os.makedirs(value)
+        os.chmod(value,0)
         with pytest.raises(Exception):
             check_input_path_legality(value)
-        value = os.path.join(current_directory,"../testdata/resnet50/model/not_exist_input")
+        os.rmdir(value)
+        value = os.path.join(current_directory,"/testdata/resnet50/model/not_exist_input")
         with pytest.raises(Exception):
             check_input_path_legality(value)
 

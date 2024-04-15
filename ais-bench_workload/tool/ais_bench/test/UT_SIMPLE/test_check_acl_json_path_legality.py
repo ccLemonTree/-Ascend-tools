@@ -27,13 +27,21 @@ class TestClass:
         value = ""
         check_acl_json_path_legality(value)
         current_directory =os.getcwd()
-        value = os.path.join(current_directory,"../testdata/not_read_acl.json")
+        value = os.path.join(current_directory,"/testdata/not_read_acl.json")
+        with open(value):
+            pass
+        os.chmod(value,0)
         with pytest.raises(Exception):
             check_acl_json_path_legality(value)
-        value = os.path.join(current_directory,"../testdata/acl.test_json")
+        os.remove(value)
+        value = os.path.join(current_directory,"/testdata/acl.test_json")
+        with open(value):
+            pass
+        os.chmod(value,0o777)
         with pytest.raises(Exception):
             check_acl_json_path_legality(value)
-        value = os.path.join(current_directory,"../testdata/not_exist_acl.json")
+        os.remove(value)
+        value = os.path.join(current_directory,"/testdata/not_exist_acl.json")
         with pytest.raises(Exception):
             check_acl_json_path_legality(value)
 

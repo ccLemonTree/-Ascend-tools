@@ -28,13 +28,21 @@ class TestClass:
         value = ""
         check_aipp_config_path_legality(value)
         current_directory =os.getcwd()
-        value = os.path.join(current_directory,"../testdata/not_read_test_aipp_conf.config")
+        value = os.path.join(current_directory,"/testdata/not_read_test_aipp_conf.config")
+        with open(value):
+            pass
+        os.chmod(value,0)
         with pytest.raises(Exception):
             check_aipp_config_path_legality(value)
-        value = os.path.join(current_directory,"../testdata/test_aipp_conf.test_config")
+        os.remove(value)
+        value = os.path.join(current_directory,"/testdata/test_aipp_conf.test_config")
+        with open(value):
+            pass
+        os.chmod(value,0o777)
         with pytest.raises(Exception):
             check_aipp_config_path_legality(value)
-        value = os.path.join(current_directory,"../testdata/not_exist_test_aipp_conf.config")
+        os.remove(value)
+        value = os.path.join(current_directory,"/testdata/not_exist_test_aipp_conf.config")
         with pytest.raises(Exception):
             check_aipp_config_path_legality(value)
 
