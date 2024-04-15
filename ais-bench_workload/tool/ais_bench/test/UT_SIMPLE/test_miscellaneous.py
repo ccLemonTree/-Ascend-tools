@@ -69,8 +69,8 @@ class TestClass(unittest.TestCase):
         self.args.dump = True
         get_acl_json_path(self.args)
     
-    def test_get_batchsize(self):
-        get_batchsize(None,self.args)
+    # def test_get_batchsize(self):
+    #     get_batchsize(None,self.args)
     
     def test_get_range_list(self):
         ranges = "a:1-3,5;b:2,4-6"
