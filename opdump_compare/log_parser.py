@@ -10,7 +10,7 @@ from pathlib import Path
 
 # ============================================== const template =====================================================
 instr_info = namedtuple('instr_info', 'time, pipe_type, name')
-pattern = re.compile(r'\[\w*]\s*\[(\w*)]\s*\(\w*\W*\w*\)\s*\W*\(\w*\W*\w*\)\s*(\w*).*')
+pattern = re.compile(r'\[\w*]\s*\[(\w*)]\s*\(\w*\W*\w*\)\s*(\w*)\s*\W*\(\w*\W*\w*\)\s*(\w*).*')
 
 
 # ========================================= Enum class for pipe type ================================================
@@ -45,7 +45,7 @@ def parse_single_pipe(instr_list, pipe_type):
     pipe_list = []
     for instr in instr_list:
         if instr.pipe_type == pipe_type.name:
-            pipe.append(instr)
+            pipe_list.append(instr)
     sorted_pipe = sorted(pipe_list, key=operator.attrgetter('time'))
 
     return sorted_pipe
@@ -92,7 +92,7 @@ def write_pipe_to_file(folder_path, instr_list, pipe_type):
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument('-i', '--input', dest='input', help='Dump file to parse.Which named like \'core0.vectorcore0.instr_log.dump\'.')
-    parser.add_argument('-o', '--output', dest='input', help='Path to save result.')
+    parser.add_argument('-o', '--output', dest='output', help='Path to save result.')
     args = parser.parse_args()
 
     return args
