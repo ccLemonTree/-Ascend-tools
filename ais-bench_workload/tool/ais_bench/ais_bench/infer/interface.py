@@ -466,6 +466,27 @@ class InferSession:
 
     def reset_summaryinfo(self):
         self.session.reset_sumaryinfo()
+    
+    def convert_input(feed):
+        if type(feed) is np.ndarray:
+            infer_input = feed
+            infer_input = np.ascontiguousarray(infer_input) if not feed.is_contiguous() else infer_input
+            shape = infer_input.shape
+        elif type(feed) in NP_TYPE_LIST:
+            infer_input = np.array(feed)
+            infer_input = np.ascontiguousarray(infer_input) if not feed.is_contiguous() else infer_input
+            shape = [feed.size]
+        elif type(feed) is aclruntime.Tensor:
+            infer_input = feed
+            shape = infer_input.shape
+        elif hasattr(feed, 'type') and feed.type() in TORCH_TENSOR_LIST:
+            infer_input = feed.numpy()
+            infer_input = np.ascontiguousarray(infer_input) if not feed.is_contiguous() else infer_input
+            shape = infer_input.shape
+        else:
+            raise RuntimeError('type:{} invalid'.format(type(feed)))
+    
+        return infer_input, shape
 
     def infer(self, feeds, mode='static', custom_sizes=100000, out_array=True):
         '''
@@ -476,27 +497,9 @@ class InferSession:
         inputs = []
         shapes = []
         for feed in feeds:
-            if type(feed) is np.ndarray:
-                infer_input = feed
-                if not infer_input.flags.c_contiguous:
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append(infer_input.shape)
-            elif type(feed) in NP_TYPE_LIST:
-                infer_input = np.array(feed)
-                if not infer_input.flags.c_contiguous:
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append([feed.size])
-            elif type(feed) is aclruntime.Tensor:
-                infer_input = feed
-                shapes.append(infer_input.shape)
-            elif hasattr(feed, 'type') and feed.type() in TORCH_TENSOR_LIST:
-                infer_input = feed.numpy()
-                if not feed.is_contiguous():
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append(infer_input.shape)
-            else:
-                raise RuntimeError('type:{} invalid'.format(type(feed)))
+            infer_input, shape = self.convert_input(feed)
             inputs.append(infer_input)
+            shapes.append(shape)
 
         if self.infer_mode_switch.get(mode) is not None:
             self.infer_mode_switch.get(mode)(shapes, custom_sizes)
@@ -510,6 +513,8 @@ class InferSession:
         if hasattr(self.session, "free_resource"):
             self.session.free_resource()
 
+    
+    
     def infer_pipeline(self, feeds_list, mode='static', custom_sizes=100000):
         '''
         Parameters:
@@ -522,41 +527,23 @@ class InferSession:
             inputs = []
             shapes = []
             for feed in feeds:
-                if type(feed) is np.ndarray:
-                    infer_input = feed
-                    if not infer_input.flags.c_contiguous:
-                        infer_input = np.ascontiguousarray(infer_input)
-                    shape = feed.shape
-                elif type(feed) in NP_TYPE_LIST:
-                    infer_input = np.array(feed)
-                    if not infer_input.flags.c_contiguous:
-                        infer_input = np.ascontiguousarray(infer_input)
-                    shape = [feed.size]
-                elif type(feed) is aclruntime.Tensor:
-                    infer_input = np.array(feed)
-                    shape = infer_input.shape
-                elif hasattr(feed, 'type') and feed.type() in TORCH_TENSOR_LIST:
-                    infer_input = feed.numpy()
-                    infer_input = np.ascontiguousarray(infer_input) if not feed.is_contiguous() else infer_input
-                    shape = infer_input.shape
-                else:
-                    raise RuntimeError('type:{} invalid'.format(type(feed)))
+                infer_input, shape = self.convert_input(feed)
                 basetensor = aclruntime.BaseTensor(infer_input.__array_interface__['data'][0], infer_input.nbytes)
                 inputs.append(basetensor)
                 shapes.append(shape)
             inputs_list.append(inputs)
             shapes_list.append(shapes)
-        if self.infer_mode_switch.get(mode) is not None and mode != "dymshape" and mode != "dymdims":
-            self.infer_mode_switch.get(mode)(shapes, custom_sizes)
+        if mode == "dymdims":
+            pass
         elif mode == "dymshape":
             if isinstance(custom_sizes, int):
                 custom_sizes = [custom_sizes] * len(self.get_outputs())
-            elif not isinstance(custom_sizes, list):
+            if not isinstance(custom_sizes, list):
                 raise RuntimeError('custom_sizes:{} type:{} invalid'.format(
                     custom_sizes, type(custom_sizes)))
             self.session.set_custom_outsize(custom_sizes)
-        elif mode == "dymdims":
-            pass
+        elif self.infer_mode_switch.get(mode) is not None:
+            self.infer_mode_switch.get(mode)(shapes, custom_sizes)
         else:
             raise RuntimeError('wrong infer_mode:{}, only support \"static\",\"dymbatch\",\"dymhw\", \
                 \"dymdims\",\"dymshape\"'.format(mode))
@@ -591,26 +578,12 @@ class InferSession:
         inputs = []
         shapes = []
         for feed in feeds:
-            if type(feed) is np.ndarray:
-                infer_input = feed
-                if not infer_input.flags.c_contiguous:
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append(infer_input.shape)
-            elif type(feed) in NP_TYPE_LIST:
-                infer_input = np.array(feed)
-                if not infer_input.flags.c_contiguous:
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append([feed.size])
-            elif hasattr(feed, 'type') and feed.type() in TORCH_TENSOR_LIST:
-                infer_input = feed.numpy()
-                if not feed.is_contiguous():
-                    infer_input = np.ascontiguousarray(infer_input)
-                shapes.append(infer_input.shape)
-            else:
-                raise RuntimeError('type:{} invalid'.format(type(feed)))
+            if type(feed) is aclruntime.Tensor:
+                continue
+            infer_input, shape = self.convert_input(feed)
             basetensor = aclruntime.BaseTensor(infer_input.__array_interface__['data'][0], infer_input.nbytes)
             inputs.append(basetensor)
-
+            shapes.append(shape)
         if self.infer_mode_switch.get(mode) is not None:
             self.infer_mode_switch.get(mode)(shapes, custom_sizes)
         else:
@@ -721,12 +694,8 @@ class MultiDeviceSession():
 
     def summary(self):
         return self.summary
-
-    def infer(self, device_feeds:dict, mode='static', custom_sizes=100000):
-        '''
-        Parameters:
-            device_feeds: device match [input datas1, input datas2...] (Dict)
-        '''
+    
+    def get_outputs_dict(self,device_feeds,mode,custom_sizes,kind,in_out_list=None,iteration_times=1,mem_copy=True):
         subprocess_num = 0
         for _, device in device_feeds.items():
             subprocess_num += len(device)
@@ -734,9 +703,18 @@ class MultiDeviceSession():
         outputs_queue = Manager().Queue()
         for device_id, feeds in device_feeds.items():
             for feed in feeds:
+                if kind == "infer":
+                    function_kind = self.subprocess_infer
+                    args=(outputs_queue, device_id, feed, mode, custom_sizes)
+                elif kind == "infer_pipeline":
+                    function_kind = self.subprocess_infer_pipeline
+                    args=(outputs_queue, device_id, feed, mode, custom_sizes)
+                elif kind == "infer_iteration":
+                    args=(outputs_queue, device_id, feed, in_out_list, iteration_times, mode, custom_sizes, mem_copy)
+                    function_kind = self.subprocess_infer_iteration
                 p.apply_async(
-                    self.subprocess_infer,
-                    args=(outputs_queue, device_id, feed, mode, custom_sizes),
+                    function_kind,
+                    args,
                     error_callback=self.print_subprocess_run_error
                 )
         p.close()
@@ -756,38 +734,22 @@ class MultiDeviceSession():
                 logger.info(f"device {ret[0]}, start_time:{ret[2]}, end_time:{ret[3]}")
         return outputs_dict
 
+
+    def infer(self, device_feeds:dict, mode='static', custom_sizes=100000):
+        '''
+        Parameters:
+            device_feeds: device match [input datas1, input datas2...] (Dict)
+        '''
+        outputs_dict = self.get_outputs_dict(device_feeds,mode,custom_sizes,"infer")
+        return outputs_dict
+        
+
     def infer_pipeline(self, device_feeds_list:dict, mode='static', custom_sizes=100000):
         '''
         Parameters:
             device_feeds: device match [input datas1, input datas2...] (Dict)
         '''
-        subprocess_num = 0
-        for _, device in device_feeds_list.items():
-            subprocess_num += len(device)
-        p = Pool(subprocess_num)
-        outputs_queue = Manager().Queue()
-        for device_id, feeds in device_feeds_list.items():
-            for feed in feeds:
-                p.apply_async(
-                    self.subprocess_infer_pipeline,
-                    args=(outputs_queue, device_id, feed, mode, custom_sizes),
-                    error_callback=self.print_subprocess_run_error
-                )
-        p.close()
-        p.join()
-        result = 0 if 2 * len(device_feeds_list) == outputs_queue.qsize() else 1
-        logger.info(f"multidevice run pipeline end qsize:{outputs_queue.qsize()} result:{result}")
-        outputs_dict = {}
-        self.summary.clear()
-        while outputs_queue.qsize() != 0:
-            ret = outputs_queue.get()
-            if type(ret) == list:
-                if (not outputs_dict.get(ret[0])):
-                    outputs_dict.update({ret[0]: []})
-                    self.summary.update({ret[0]: []})
-                outputs_dict.get(ret[0]).append(ret[1])
-                self.summary.get(ret[0]).append((ret[3] - ret[2]) * 1000)
-                logger.info(f"device {ret[0]}, start_time:{ret[2]}, end_time:{ret[3]}")
+        outputs_dict = self.get_outputs_dict(device_feeds_list,mode,custom_sizes,"infer_pipeline")
         return outputs_dict
 
     def infer_iteration(self, device_feeds:dict, in_out_list=None, iteration_times=1, mode='static', custom_sizes=None, mem_copy=True):
@@ -795,43 +757,20 @@ class MultiDeviceSession():
         Parameters:
             device_feeds: device match [input datas1, input datas2...] (Dict)
         '''
-        subprocess_num = 0
-        for _, device in device_feeds.items():
-            subprocess_num += len(device)
-        p = Pool(subprocess_num)
-        outputs_queue = Manager().Queue()
-        for device_id, feeds in device_feeds.items():
-            for feed in feeds:
-                p.apply_async(
-                    self.subprocess_infer_iteration,
-                    args=(outputs_queue, device_id, feed, in_out_list, iteration_times, mode, custom_sizes, mem_copy),
-                    error_callback=self.print_subprocess_run_error
-                )
-        p.close()
-        p.join()
-        result = 0 if 2 * len(device_feeds) == outputs_queue.qsize() else 1
-        logger.info(f"multidevice run iteration end qsize:{outputs_queue.qsize()} result:{result}")
-        outputs_dict = {}
-        self.summary.clear()
-        while outputs_queue.qsize() != 0:
-            ret = outputs_queue.get()
-            if type(ret) == list:
-                if (not outputs_dict.get(ret[0])):
-                    outputs_dict.update({ret[0]: []})
-                    self.summary.update({ret[0]: []})
-                outputs_dict.get(ret[0]).append(ret[1])
-                self.summary.get(ret[0]).append((ret[3] - ret[2]) * 1000)
-                logger.info(f"device {ret[0]}, start_time:{ret[2]}, end_time:{ret[3]}")
+        outputs_dict = self.get_outputs_dict(device_feeds,mode,custom_sizes,"infer_iteration",in_out_list,iteration_times,mem_copy)
         return outputs_dict
-
-    def subprocess_infer(self, outputs_queue, device_id, feeds, mode='static', custom_sizes=100000):
-        sub_session = InferSession(
+    
+    def get_InferSession(self,device_id):
+        return InferSession(
             device_id=device_id,
             model_path=self.model_path,
             acl_json_path=self.acl_json_path,
             debug=self.debug,
             loop=self.loop
         )
+
+    def subprocess_infer(self, outputs_queue, device_id, feeds, mode='static', custom_sizes=100000):
+        sub_session = self.get_InferSession(device_id)
         start_time = time.time()
         outputs = sub_session.infer(feeds, mode, custom_sizes, out_array=True)
         end_time = time.time()
@@ -839,13 +778,7 @@ class MultiDeviceSession():
         return
 
     def subprocess_infer_pipeline(self, outputs_queue, device_id, feeds_list, mode='static', custom_sizes=100000):
-        sub_session = InferSession(
-            device_id=device_id,
-            model_path=self.model_path,
-            acl_json_path=self.acl_json_path,
-            debug=self.debug,
-            loop=self.loop
-        )
+        sub_session = self.get_InferSession(device_id)
         start_time = time.time()
         outputs = sub_session.infer_pipeline(feeds_list, mode, custom_sizes)
         end_time = time.time()
@@ -854,13 +787,7 @@ class MultiDeviceSession():
 
     def subprocess_infer_iteration(self, outputs_queue, device_id, feeds, in_out_list=None,
             iteration_times=1, mode='static', custom_sizes=None, mem_copy=True):
-        sub_session = InferSession(
-            device_id=device_id,
-            model_path=self.model_path,
-            acl_json_path=self.acl_json_path,
-            debug=self.debug,
-            loop=self.loop
-        )
+        sub_session = self.get_InferSession(device_id)
         start_time = time.time()
         outputs = sub_session.infer_iteration(feeds, in_out_list, iteration_times, mode, custom_sizes, mem_copy)
         end_time = time.time()

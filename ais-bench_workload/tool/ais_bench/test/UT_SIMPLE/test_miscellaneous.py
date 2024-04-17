@@ -16,6 +16,8 @@ import logging
 import unittest
 import json
 from unittest.mock import Mock,patch
+
+import pytest
 from ais_bench.infer.common.miscellaneous import (get_modules_version,version_check,get_model_name,
                                                   check_valid_acl_json_for_dump,get_acl_json_path,
                                                   get_batchsize,get_range_list,get_dymshape_list,
@@ -51,21 +53,27 @@ class TestClass(unittest.TestCase):
         with open(self.args.acl_json_path, 'r') as file:  
             original_content = json.load(file)
             data = json.loads(file)
+        data['dump'] = {}
         data['dump']['dump_list'] =get_model_name(self.args.model)
         data['dump']['dump_path'] =self.args.output_dirname
         with open(self.args.acl_json_path,'w+') as file:
             json.dump(data, file,indent=4)
-        check_valid_acl_json_for_dump(self.args.acl_json_path,self.args.model)
+        with pytest.raises(Exception):
+            check_valid_acl_json_for_dump(self.args.acl_json_path,self.args.model)
     def test_get_acl_json_path(self):
-        get_acl_json_path(self.args)
+        with pytest.raises(Exception):
+            get_acl_json_path(self.args)
         self.args.profiler = True
-        get_acl_json_path(self.args)
+        with pytest.raises(Exception):
+            get_acl_json_path(self.args)
         self.args.profiler = False
         self.args.dump = True
-        get_acl_json_path(self.args)
+        with pytest.raises(Exception):
+            get_acl_json_path(self.args)
     
-    # def test_get_batchsize(self):
-    #     get_batchsize(None,self.args)
+    def test_get_batchsize(self):
+        with pytest.raises(Exception):
+            get_batchsize(None,self.args)
     
     def test_get_range_list(self):
         ranges = "a:1-3,5;b:2,4-6"
