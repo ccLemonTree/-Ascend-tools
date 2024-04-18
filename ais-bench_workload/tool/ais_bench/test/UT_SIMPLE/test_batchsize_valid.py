@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class TestClass:
     @classmethod
-    def test_check_batchsize_valid(self):
+    def test_check_batchsize_valid(cls):
         value = None
         check_batchsize_valid(value)
         value = -1

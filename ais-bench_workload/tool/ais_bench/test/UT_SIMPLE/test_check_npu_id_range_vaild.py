@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class TestClass:
     @classmethod
-    def test_check_npu_id_range_vaild(self):
+    def test_check_npu_id_range_vaild(cls):
         value = "1,-1"
         with pytest.raises(Exception):
             check_npu_id_range_vaild(value)

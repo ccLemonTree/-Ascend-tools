@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 class TestClass:
 
     @classmethod
-    def test_check_om_path_legality(self):
+    def test_check_om_path_legality(cls):
         current_directory = os.getcwd()
         value = os.path.join(
             current_directory, "testdata/resnet50/model/not_read_pth_resnet50_bs1.om"

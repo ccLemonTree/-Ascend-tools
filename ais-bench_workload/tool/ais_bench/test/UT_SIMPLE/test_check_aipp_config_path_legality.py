@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 class TestClass:
 
     @classmethod
-    def test_check_aipp_config_path_legality(self):
+    def test_check_aipp_config_path_legality(cls):
         value = ""
         check_aipp_config_path_legality(value)
         current_directory = os.getcwd()

@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class TestClass:
     @classmethod
-    def test_str2bool(self):
+    def test_str2bool(cls):
         value = "yes"
         str2bool(value)
         value = "no"

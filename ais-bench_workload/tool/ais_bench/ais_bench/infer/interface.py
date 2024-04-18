@@ -605,7 +605,6 @@ class InferSession:
             else infer_input
         )
 
-    @staticmethod
     def convert_input(self, feed):
         if isinstance(feed, np.ndarray):
             infer_input = feed
@@ -615,9 +614,6 @@ class InferSession:
             infer_input = np.array(feed)
             infer_input = self.get_contiguous_array(infer_input)
             shape = [feed.size]
-        elif isinstance(feed, aclruntime.Tensor):
-            infer_input = feed
-            shape = infer_input.shape
         elif hasattr(feed, "type") and feed.type() in TORCH_TENSOR_LIST:
             infer_input = feed.numpy()
             infer_input = self.get_contiguous_array(infer_input)
@@ -636,7 +632,11 @@ class InferSession:
         inputs = []
         shapes = []
         for feed in feeds:
-            infer_input, shape = self.convert_input(feed)
+            if isinstance(feed, aclruntime.Tensor):
+                infer_input = feed
+                shape = infer_input.shape
+            else:
+                infer_input, shape = self.convert_input(feed)
             inputs.append(infer_input)
             shapes.append(shape)
 
@@ -668,7 +668,11 @@ class InferSession:
             inputs = []
             shapes = []
             for feed in feeds:
-                infer_input, shape = self.convert_input(feed)
+                if isinstance(feed, aclruntime.Tensor):
+                    infer_input = np.array(feed)
+                    shape = infer_input.shape
+                else:
+                    infer_input, shape = self.convert_input(feed)
                 basetensor = aclruntime.BaseTensor(
                     infer_input.__array_interface__["data"][0], infer_input.nbytes
                 )
@@ -737,8 +741,6 @@ class InferSession:
         inputs = []
         shapes = []
         for feed in feeds:
-            if isinstance(feed, aclruntime.Tensor):
-                raise RuntimeError(f"type:{type(feed)} invalid")
             infer_input, shape = self.convert_input(feed)
             basetensor = aclruntime.BaseTensor(
                 infer_input.__array_interface__["data"][0], infer_input.nbytes
@@ -882,13 +884,13 @@ class MultiDeviceSession:
             subprocess_num += len(device)
         p = Pool(subprocess_num)
         outputs_queue = Manager().Queue()
+        dict = {
+            "infer": self.subprocess_infer,
+            "infer_pipeline": self.subprocess_infer_pipeline,
+            "infer_iteration": self.subprocess_infer_iteration,
+        }
         for device_id, feeds in device_feeds.items():
             for feed in feeds:
-                dict = {
-                    "infer": self.subprocess_infer,
-                    "infer_pipeline": self.subprocess_infer_pipeline,
-                    "infer_iteration": self.subprocess_infer_iteration,
-                }
                 function_kind = dict[kind]
                 temp_args = (outputs_queue, device_id, feed) + args
                 p.apply_async(

@@ -65,9 +65,9 @@ class TestClass(unittest.TestCase):
     def test_check_valid_acl_json_for_dump(self):
         with open(self.args.acl_json_path, "r") as file:
             data = json.load(file)
-        data["DUMP_STR"] = {}
-        data["DUMP_STR"]["dump_list"] = get_model_name(self.args.model)
-        data["DUMP_STR"]["dump_path"] = self.args.output_dirname
+        data[DUMP_STR] = {}
+        data[DUMP_STR]["dump_list"] = get_model_name(self.args.model)
+        data[DUMP_STR]["dump_path"] = self.args.output_dirname
         with open(self.args.acl_json_path, "w+") as file:
             json.dump(data, file, indent=4)
         check_valid_acl_json_for_dump(self.args.acl_json_path, self.args.model)

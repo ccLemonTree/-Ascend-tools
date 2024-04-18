@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 class TestClass:
 
     @classmethod
-    def test_check_positive_integer(self):
+    def test_check_positive_integer(cls):
         value = -1
         with pytest.raises(Exception):
             check_positive_integer(value)

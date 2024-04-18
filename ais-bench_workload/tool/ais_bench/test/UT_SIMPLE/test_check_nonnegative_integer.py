@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class TestClass:
     @classmethod
-    def test_check_nonnegative_integer(self):
+    def test_check_nonnegative_integer(cls):
         value = -1
         with pytest.raises(Exception):
             check_nonnegative_integer(value)

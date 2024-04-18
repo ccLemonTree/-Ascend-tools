@@ -23,13 +23,14 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-class TestClass:
-    class Config:
-        loop = 1
-        warmup_count = 1
-        batchsize = 1
-        device = 1
+class Config:
+    loop = 1
+    warmup_count = 1
+    batchsize = 1
+    device = 1
 
+
+class TestClass:
     trtextcconfig = TrtexecConfig()
     trtextcconfig.iteration = 1
     trtextcconfig.warmup = 1

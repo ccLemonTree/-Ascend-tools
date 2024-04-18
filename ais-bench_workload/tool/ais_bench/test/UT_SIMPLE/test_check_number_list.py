@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 class TestClass:
     @classmethod
-    def test_check_number_list(self):
+    def test_check_number_list(cls):
         value = None
         check_number_list(value)
         value = "**"

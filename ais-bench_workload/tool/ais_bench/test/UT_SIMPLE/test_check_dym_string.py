@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 class TestClass:
 
     @classmethod
-    def test_check_dym_string(self):
+    def test_check_dym_string(cls):
         value = None
         check_dym_string(value)
         value = "**"

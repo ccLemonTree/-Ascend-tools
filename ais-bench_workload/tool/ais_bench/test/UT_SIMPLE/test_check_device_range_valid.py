@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 class TestClass:
 
     @classmethod
-    def test_device_range_valid(self):
+    def test_device_range_valid(cls):
         value = "1,-1"
         with pytest.raises(Exception):
             check_device_range_valid(value)
