@@ -64,26 +64,21 @@ class TestClass(unittest.TestCase):
 
     def test_check_valid_acl_json_for_dump(self):
         with open(self.args.acl_json_path, "r") as file:
-            original_content = json.load(file)
-            data = json.loads(file)
+            data = json.load(file)
         data["DUMP_STR"] = {}
         data["DUMP_STR"]["dump_list"] = get_model_name(self.args.model)
         data["DUMP_STR"]["dump_path"] = self.args.output_dirname
         with open(self.args.acl_json_path, "w+") as file:
             json.dump(data, file, indent=4)
-        with pytest.raises(Exception):
-            check_valid_acl_json_for_dump(self.args.acl_json_path, self.args.model)
+        check_valid_acl_json_for_dump(self.args.acl_json_path, self.args.model)
 
     def test_get_acl_json_path(self):
-        with pytest.raises(Exception):
-            get_acl_json_path(self.args)
+        get_acl_json_path(self.args)
         self.args.profiler = True
-        with pytest.raises(Exception):
-            get_acl_json_path(self.args)
+        get_acl_json_path(self.args)
         self.args.profiler = False
         self.args.dump = True
-        with pytest.raises(Exception):
-            get_acl_json_path(self.args)
+        get_acl_json_path(self.args)
 
     def test_get_batchsize(self):
         with pytest.raises(Exception):

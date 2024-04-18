@@ -11,6 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import json
 import sys
 import logging
 import os
@@ -65,12 +66,17 @@ class TestClass:
         profiler = False
         dump = False
         acl_json_path = os.path.join(current_directory, "testdata/acl.json")
+        json_data = {"test": {"data": "data"}}
+        with open(acl_json_path, "w") as file:
+            json.dump(json_data, file)
         output_batchsize_axis = 1
         run_mode = "array"
         display_all_summary = False
         warmup_count = 1
         dym_shape_range = "data:1,600~700;img_info:1,600-700"
         aipp_config = os.path.join(current_directory, "testdata/test_aipp_conf.config")
+        with open(aipp_config, "w"):
+            pass
         energy_consumption = False
         npu_id = "1,2,3"
         backend = "trtexec"
