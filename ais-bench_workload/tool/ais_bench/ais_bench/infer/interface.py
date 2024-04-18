@@ -561,10 +561,10 @@ class InferSession:
             # if feeds is ndarray list, convert to baseTensor
             inputs = []
             for array in feeds:
-                basetensor = aclruntime.BaseTensor(
+                baseTensor = aclruntime.BaseTensor(
                     array.__array_interface__["data"][0], array.nbytes
                 )
-                inputs.append(basetensor)
+                inputs.append(baseTensor)
         else:
             inputs = feeds
         outputs = self.session.run(self.outputs_names, inputs)
@@ -673,10 +673,10 @@ class InferSession:
                     shape = infer_input.shape
                 else:
                     infer_input, shape = self.convert_input(feed)
-                basetensor = aclruntime.BaseTensor(
+                baseTensor = aclruntime.BaseTensor(
                     infer_input.__array_interface__["data"][0], infer_input.nbytes
                 )
-                inputs.append(basetensor)
+                inputs.append(baseTensor)
                 shapes.append(shape)
             inputs_list.append(inputs)
             shapes_list.append(shapes)
@@ -742,10 +742,10 @@ class InferSession:
         shapes = []
         for feed in feeds:
             infer_input, shape = self.convert_input(feed)
-            basetensor = aclruntime.BaseTensor(
+            baseTensor = aclruntime.BaseTensor(
                 infer_input.__array_interface__["data"][0], infer_input.nbytes
             )
-            inputs.append(basetensor)
+            inputs.append(baseTensor)
             shapes.append(shape)
         if self.infer_mode_switch.get(mode) is not None:
             self.infer_mode_switch.get(mode)(shapes, custom_sizes)
