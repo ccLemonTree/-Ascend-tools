@@ -103,5 +103,5 @@ class TestClass:
         assert end_multi - start_multi < end_single - start_single
 
 
-if __name__ == '__main__':
-    pytest.main(['test_pipeline_interface.py', '-vs'])
+if __name__ == "__main__":
+    pytest.main([__file__,"-vs"])

@@ -67,5 +67,5 @@ class TestClass:
         assert cmd_dict.get("--dvpp-profiling") == "on"
 
 
-if __name__ == '__main__':
-    pytest.main(['test_json_convert.py', '-vs'])
+if __name__ == "__main__":
+    pytest.main([__file__,"-vs"])
