@@ -37,7 +37,7 @@ void log_print(const char* fmt, ...) {
     va_start(args, fmt);
     int written = vsnprintf(log_buffer, sizeof(log_buffer), fmt, args);
     va_end(args);
-    if (written < 0 || written >= sizeof(log_buffer)) {
+    if (written < 0 || written >= LOG_BUFFER_SIZE) {
         throw std::runtime_error("The log length exceeds the specified length. Please check. \n.");
     }
     if (validate_log(log_buffer)) {
