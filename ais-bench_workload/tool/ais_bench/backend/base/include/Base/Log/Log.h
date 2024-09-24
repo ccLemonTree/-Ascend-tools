@@ -54,6 +54,6 @@ void log_print(const char* fmt, ...);
 #define ERROR_LOG(fmt, args...)  do { if (g_frizyLogLevel <= LOG_ERROR_LEVEL) \
     { log_print("[ERROR] " fmt "\n", ##args); } } while (0)
 #define ACLERR_LOG(ErrMsg) printf("[ACL ERROR] %s\n", ErrMsg)
-#define PROMPT_MSG(fmt, args...) log_print(fmt, ##args);
+#define PROMPT_MSG(fmt, args...) log_print(fmt, ##args)
 
 #endif  // CORE_LOG_H
