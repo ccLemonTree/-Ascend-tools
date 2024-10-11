@@ -1,5 +1,3 @@
-中文|[英文](README_EN.md)
-
 # tools
 
 #### 介绍
@@ -16,11 +14,11 @@ Ascend tools，昇腾工具仓库。
 
 2.  [ais-bench_workload](https://gitee.com/ascend/tools/tree/master/ais-bench_workload)
 
-    **bin文件生成工具**：生成模型推理所需的输入数据，以.bin格式保存。
+    **ais-bench_workload工具**：基于AISBench测试基准的模型负载代码以及为AISBench测试基准贡献的高易用性子工具，用于AI服务器的性能测试。
 
 3.  [opdump_compare](https://gitee.com/ascend/tools/tree/master/opdump_compare)
     
-    **制卡工具**：制卡工具包，提供ubuntu下制卡功能。
+    **opdump_compare工具**：制卡工具包，提供ubuntu下制卡功能。
 
 #### 贡献
 
