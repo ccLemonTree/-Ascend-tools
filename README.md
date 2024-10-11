@@ -18,7 +18,7 @@ Ascend tools，昇腾工具仓库。
 
 3.  [opdump_compare](https://gitee.com/ascend/tools/tree/master/opdump_compare)
     
-    **opdump_compare工具**：制卡工具包，提供ubuntu下制卡功能。
+    **opdump_compare工具**：算子dump图比较工具。
 
 #### 贡献
 
