@@ -442,7 +442,6 @@ def compare_by_op(op_name, op_name_mapping_dict, input_parma):
 
     n_value = n_value.reshape(-1).astype(float)
     b_value = b_value.reshape(-1).astype(float)
-    err_msg = ""
     cos_sim, message = cosine_similarity(n_value, b_value)
 
     max_abs_err, _ = get_max_abs_err(n_value, b_value)
