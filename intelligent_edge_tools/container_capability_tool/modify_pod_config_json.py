@@ -29,6 +29,7 @@ from modify_pod_config_item import (
     SetImageSha256WhiteList,
     UseHostNetwork,
     UseSeccomp,
+    SeccompProfile,
     UseStartCommand,
     UseProbe,
     UseRunAsRoot,
@@ -109,7 +110,7 @@ def _set_all_value(config_data: dict, items: list):
         item.modify_json_data(config_data)
 
 
-def _get_config_file_fill_path() -> str:
+def _get_config_file_full_path() -> str:
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/podconfig.json")
 
 
@@ -150,6 +151,7 @@ def _get_args_items() -> list:
         UseStartCommand(),
         UseHostNetwork(),
         UseSeccomp(),
+        SeccompProfile(),
         SetImageSha256WhiteList(),
         UseDefaultContainerCap(),
         SetRootFsReadOnly(),
@@ -173,7 +175,7 @@ def _parse_args(items):
 
 
 def _modify_pod_config(items) -> int:
-    config_file_path = _get_config_file_fill_path()
+    config_file_path = _get_config_file_full_path()
 
     data = _load_config_file(config_file_path)
     if not data:

@@ -17,6 +17,7 @@ import abc
 import re
 import os
 from abc import ABC
+from stat import filemode
 
 from typing import Optional
 
@@ -240,10 +241,110 @@ class UseSeccomp(PodConfigItemBase):
         self.value = ValueConverters.convert_str_to_bool(args.useSeccomp)
 
 
+class PathChecker:
+    MAX_LENGTH = 1024
+    EmptyPerm = "-"
+
+    def __init__(self, path, prefix=""):
+        self._prefix = prefix
+        self._path = path
+
+    def check_path_symbolic(self):
+        if not os.path.exists(self._path):
+            raise Exception(
+                f"check path [{self._path}] permission failed, the path or the file does not exist."
+            )
+        if not os.path.isabs(self._path):
+            raise Exception(
+                f"illegal path, {self._path} is not an absolute path."
+            )
+        real_path = os.path.realpath(self._path)
+        if real_path != os.path.normpath(self._path):
+            raise Exception(
+                f"check file path failed: exists symbolic link."
+            )
+
+    def check_path_valid(self):
+        if len(self._path) > self.MAX_LENGTH:
+            raise Exception(
+                f"input path length > {self.MAX_LENGTH}"
+            )
+        if not self._path.startswith(self._prefix):
+            raise Exception(
+                f"the real path pointed by {self._path} is not start with {self._prefix}."
+            )
+        pattern_name = re.compile(r"[^\da-zA-Z_./-]")
+        match_name = pattern_name.findall(self._path)
+        if match_name or ".." in self._path:
+            raise Exception(
+                f"illegal path, {self._path} has illegal character."
+            )
+
+    def check_file_permission(self, mode):
+        path_mode = filemode(os.stat(self._path).st_mode)
+        if len(path_mode) != len(mode):
+            raise Exception(
+                f"file permission format error."
+            )
+        for index, val in enumerate(path_mode):
+            act = path_mode[index]
+            exp = mode[index]
+            if act == self.EmptyPerm:
+                continue
+            if exp != act:
+                raise Exception(
+                    f"the path mode [{path_mode}] does not match check mode[{mode}]."
+                )
+
+    def check_file_owner(self, check_owner: int, check_group: int):
+        file_st = os.stat(self._path)
+        owner = file_st.st_uid
+        group = file_st.st_gid
+        if owner != check_owner or group != check_group:
+            raise Exception(
+                f"check path [{self._path}] owner failed, "
+                f"the owner [{owner}] or group [{group}] "
+                f"does not match check_owner [{check_owner}] or check_group [{check_group}]."
+            )
+
+
+class SeccompProfile(PodConfigItemBase):
+    SeccompProfile_PREFIX = "/home/data"
+    SeccompFilePerm = "-rw-------"
+    SeccompFileUID = 0
+    SeccompFileGID = 0
+
+    def modify_json_data(self, config_data):
+        if self.value is None:
+            return
+        path = self.value
+        if config_data["useSeccomp"]:
+            path_checker = PathChecker(path, self.SeccompProfile_PREFIX)
+            path_checker.check_path_symbolic()
+            path_checker.check_path_valid()
+            path_checker.check_file_permission(self.SeccompFilePerm)
+            path_checker.check_file_owner(self.SeccompFileUID, self.SeccompFileGID)
+            config_data["seccompProfile"] = path
+            return
+        raise Exception(
+            f"invalid seccomp profile path."
+        )
+
+    def get_argument(self):
+        return "--seccompProfile"
+
+    def get_help(self):
+        return "Indicates where the seccomp file path is located"
+
+    def set_value(self, args):
+        self.value = args.seccompProfile
+
+
 class SetImageSha256WhiteList(PodConfigItemBase):
     MAX_WHITE_LIST_CNT_PER_TIME = 8
     MAX_WHITE_LIST_COUNT = 128
 
+    @staticmethod
     def _splite_white_list(self, value: str) -> list:
         if not isinstance(value, str):
             raise Exception(f"The container image sha256 whitelist type is wrong.")
@@ -255,6 +356,7 @@ class SetImageSha256WhiteList(PodConfigItemBase):
             white_list.append(sha256)
         return white_list
 
+    @staticmethod
     def _check_white_list(self, white_list: list):
         if len(white_list) > SetImageSha256WhiteList.MAX_WHITE_LIST_CNT_PER_TIME:
             raise Exception(
@@ -452,30 +554,14 @@ class AddHostPath(HostPathItem):
             raise Exception(
                 f"the length of the real path pointed by {self.ETC_LOCALTIME} is more than {self.MAX_LENGTH}.")
 
-    def _check_path_symbolic(self, path: str):
-        if not os.path.exists(path):
-            return
-        real_path = os.path.realpath(path)
-        if real_path != os.path.normpath(path):
-            raise Exception(f"{path} is not a real path.")
-
-    def _check_path_valid(self, path: str):
-        if len(path) > self.MAX_LENGTH:
-            raise Exception(f"input path length > {self.MAX_LENGTH}")
-        pattern_name = re.compile(r"[^0-9a-zA-Z_./-]")
-        match_name = pattern_name.findall(path)
-        if match_name or ".." in path:
-            raise Exception(f"illegal path,{path} has illegal character.")
-        if not os.path.isabs(path):
-            raise Exception(f"illegal path,{path} is not an absolute path.")
-
     def _check_hostpath_list(self, hostpath_list: list):
         for path in hostpath_list:
             if path == self.ETC_LOCALTIME:
                 self._check_path_etc_localtime(path)
             else:
-                self._check_path_valid(path)
-                self._check_path_symbolic(path)
+                path_checker = PathChecker(path)
+                path_checker.check_path_symbolic()
+                path_checker.check_path_valid()
 
     def modify_json_data(self, config_data):
         if not self.value:
