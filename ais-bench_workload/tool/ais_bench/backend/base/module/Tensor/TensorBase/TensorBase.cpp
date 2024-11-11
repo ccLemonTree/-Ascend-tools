@@ -414,7 +414,7 @@ APP_ERROR TensorBase::BatchConcat(const std::vector<TensorBase> &inputs, TensorB
         batchShape.push_back(inputs[0].GetShape()[i]);
     }
     // malloc
-    output = TensorBase(batchShape, inputs[0].GetDataType(), inputs[0].GetTensorType(), inputs[0].GetDeviceId());
+    output = TensorBase(batchShape, inputs[0].GetDataType(), inputs[0].GetTensorType(), inputs[0].GetDeviceId(), 0);
     ret = TensorBaseMalloc(output);
     if (ret != APP_ERR_OK) {
         ERROR_LOG("malloc TensorBase failed. ret=%d", ret);
@@ -427,6 +427,7 @@ APP_ERROR TensorBase::BatchConcat(const std::vector<TensorBase> &inputs, TensorB
         offset += inputs[i].GetByteSize();
         auto patch = TensorBuffer((void*)ptr, inputs[i].GetByteSize());
         patch.type = inputs[i].GetTensorType();
+        patch.deviceId = output.GetDeviceId();
         APP_ERROR ret = TensorBuffer::TensorBufferCopy(patch, *inputs[i].buffer_);
         if (ret != APP_ERR_OK) {
             ERROR_LOG("Tensor copy buffer failed. ret=%d", ret);
@@ -455,7 +456,7 @@ APP_ERROR TensorBase::BatchStack(const std::vector<TensorBase> &inputs, TensorBa
         batchShape.push_back(inputs[0].GetShape()[i]);
     }
     // malloc
-    output = TensorBase(batchShape, inputs[0].GetDataType(), inputs[0].GetTensorType(), inputs[0].GetDeviceId());
+    output = TensorBase(batchShape, inputs[0].GetDataType(), inputs[0].GetTensorType(), inputs[0].GetDeviceId(), 0);
     ret = TensorBaseMalloc(output);
     if (ret != APP_ERR_OK) {
         ERROR_LOG("malloc TensorBase failed. ret=%d", ret);
@@ -468,6 +469,7 @@ APP_ERROR TensorBase::BatchStack(const std::vector<TensorBase> &inputs, TensorBa
         offset += inputs[i].GetByteSize();
         auto patch = TensorBuffer((void*)ptr, inputs[i].GetByteSize());
         patch.type = inputs[i].GetTensorType();
+        patch.deviceId = output.GetDeviceId();
         APP_ERROR ret = TensorBuffer::TensorBufferCopy(patch, *inputs[i].buffer_);
         if (ret != APP_ERR_OK) {
             ERROR_LOG("Tensor copy buffer failed. ret=%d", ret);
