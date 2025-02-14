@@ -18,6 +18,7 @@ from ais_bench.benchmark.registry import MODELS
 from ais_bench.benchmark.utils.prompt import PromptList
 
 from ais_bench.benchmark.models.base_api import BaseAPIModel
+from ais_bench.benchmark.clients.mindie_client import MindieStreamClient
 
 PromptType = Union[PromptList, str]
 
@@ -59,6 +60,7 @@ class MindieApi(BaseAPIModel):
         self.host_port = host_port
         self.enable_ssl = enable_ssl
         self.base_url = self._get_base_url()
+        self.client = MindieStreamClient(self.base_url, is_stream=True)
         super().__init__(path='',
                          max_seq_len=max_seq_len,
                          meta_template=meta_template,
@@ -113,43 +115,23 @@ class MindieApi(BaseAPIModel):
         while max_num_retries < self.retry:
             self.wait()
             max_num_retries += 1
-            header = {
-                'Content-Type': 'application/json',
-            }
-
             try:
                 data = dict(
                     inputs=input,
-                    parameters=self.generation_kwargs
                 )
-                url = os.path.join(self.base_url, "infer")
-                raw_response = requests.post(url, headers=header, data=json.dumps(data))
+                response = self.client.request(data, self.base_url, self.generation_kwargs)
 
             except requests.ConnectionError:
                 self.logger.error('Got connection error, retrying...')
                 continue
-            try:
-                response = raw_response.json()
-            except requests.JSONDecodeError:
-                self.logger.error('JsonDecode error, got',
-                                  str(raw_response.content))
-                continue
             self.logger.debug(str(response))
-            return response['generated_text']
+            return response
 
-        raise RuntimeError('Calling OpenAI failed after retrying for '
+        raise RuntimeError('Calling MindieApi failed after retrying for '
                            f'{max_num_retries} times. Check the logs for '
                            'details.')
-
+    
     def _get_base_url(self):
         if self.enable_ssl:
             return f"https://{self.host_ip}:{self.host_port}"
         return f"http://{self.host_ip}:{self.host_port}"
-
-    def _get_service_model_path(self):
-        try:
-            response = requests.get(f"http://{self.host_ip}:{self.host_port}/v1/chat/model",
-                                    timeout=600)
-            return response['data'][0]["id"]
-        except requests.RequestException as e:
-            raise RuntimeError(f'Sever {self.base_url} is not ready!!! {e}')
