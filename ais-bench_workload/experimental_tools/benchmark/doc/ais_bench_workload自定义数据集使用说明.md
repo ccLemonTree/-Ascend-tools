@@ -67,7 +67,9 @@ question,answer
 
 自定义数据集可直接通过命令行来调用开始评测。
 
-|--models|和普通数据集使用方式一致，指定模型推理后端任务名称（对应ais_bench/benchmark/configs/models路径下一个已经实现的默认模型配置文件），支持传入多个任务名称，支持的任务范围请参考[任务支持范围](#任务支持范围)章节<br>命令行指定模型和数据集方式的必选配置，与配置文件指定模型和数据集方式的{config_path} 参数二选一|--models vllm_api_llama3_8b|
+|参数|说明|样例|
+| ----- | ----- | ---- |
+|--models|和普通数据集使用方式一致，指定模型推理后端任务名称（对应ais_bench/benchmark/configs/models路径下一个已经实现的默认模型配置文件），支持传入多个任务名称，支持的任务范围请参考父级目录的README中使用普通数据集为例的方式，命令行指定模型和数据集方式的必选配置，与配置文件指定模型和数据集方式的{config_path} 参数二选一|--models vllm_api_general|
 |--custom-dataset-path|指定自定义数据集路径（支持绝对/相对路径），当 --dataset 配置时，该参数无效，默认未配置|--custom-dataset-path xxx/test_mcq.csv|
 |--custom-dataset-data-type|指定自定义数据集的任务类型，目前支持选项[`mcq`,`qa`]，表示选择题类型(`mcq`) 和问答题类型 (`qa`) 两种，未配置时会根据数据集格式自动识别类型，配置时则根据填入参数进行对应格式的解析|--custom-dataset-data-type mcq|
 |--custom-dataset-infer-method|指定自定义数据集的推理类型，目前仅支持选项[`gen`]，未配置时默认为`gen`|--custom-dataset-infer-method gen|
@@ -104,12 +106,16 @@ ais_bench \
 
 ## 配置文件
 
-在原配置文件中，直接向 `datasets` 变量中添加新的项即可。自定义数据集亦可与普通数据集混用。
+```shell
+ais_bench /configs/api_examples/infer_api_vllm_general.py --work-dir /path/to/your/dir
+```
+
+在原配置文件中，直接向 `datasets` 变量中添加新的项即可。同普通数据集一致，该方式下支持自定义数据集与普通数据集混用。
 
 ```python
 datasets = [
-    ...,
+    ..., // 普通数据集
     {"path": "xxx/test_qa.jsonl", "data_type": "qa", "infer_method": "gen"},
-    ...,
+    ..., // 普通数据集
 ]
 ```
