@@ -355,3 +355,4 @@ ais_bench --models vllm_api_general --datasets gsm8k_gen --summarizer medium
 
 ## 其他特性
 ### 自定义数据集
+[ais_bench_workload自定义数据集使用说明](doc\ais_bench_workload自定义数据集使用说明.md)
