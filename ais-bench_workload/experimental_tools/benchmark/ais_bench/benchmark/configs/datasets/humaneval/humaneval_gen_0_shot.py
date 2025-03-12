@@ -23,7 +23,7 @@ humaneval_datasets = [
     dict(
         abbr='openai_humaneval',
         type=HumanevalDataset,
-        path='ais_bench/datasets/humaneval',
+        path='ais_bench/datasets/humaneval/human-eval-v2-20210705.jsonl',
         reader_cfg=humaneval_reader_cfg,
         infer_cfg=humaneval_infer_cfg,
         eval_cfg=humaneval_eval_cfg,
