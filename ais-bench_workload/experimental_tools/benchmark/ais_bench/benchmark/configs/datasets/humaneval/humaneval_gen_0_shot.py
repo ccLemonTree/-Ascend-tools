@@ -5,16 +5,12 @@ from ais_bench.benchmark.datasets import HumanevalDataset, HumanEvalEvaluator, h
 
 humaneval_reader_cfg = dict(input_columns=['prompt'], output_column='task_id', train_split='test')
 
-HUMANEVAL_TEMPLATE = dict(
-    round=[
-        dict(role='HUMAN', prompt='You are an intelligent programming assistant to produce Python algorithmic solutions.\nCan you complete the following Python function?\n```python\n{prompt}\n```'),
-    ]
-)
+HUMANEVAL_TEMPLATE = 'You are an intelligent programming assistant to produce Python algorithmic solutions.\nCan you complete the following Python function?\n```python\n{prompt}\n```'
 
 humaneval_infer_cfg = dict(
     prompt_template=dict(type=PromptTemplate, template=HUMANEVAL_TEMPLATE),
     retriever=dict(type=ZeroRetriever),
-    inferencer=dict(type=GenInferencer, max_out_len=1024),
+    inferencer=dict(type=GenInferencer, max_out_len=32768),
 )
 
 humaneval_eval_cfg = dict(
