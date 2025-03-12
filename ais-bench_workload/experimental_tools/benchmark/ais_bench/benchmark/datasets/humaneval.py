@@ -49,7 +49,7 @@ class HumanevalDataset(BaseDataset):
             num_repeats(int): Number of repetition for this dataset to get
         multiple responses in special cases.
         """
-        path = get_data_path(path, local_mode=local_mode)
+        path = get_data_path(path)
         dataset = []
         with open(path, 'r', encoding='utf-8') as f:
             for line in f:
