@@ -10,9 +10,9 @@ from typing import List
 
 from datasets import Dataset
 
-from opencompass.openicl.icl_evaluator import BaseEvaluator
-from opencompass.registry import LOAD_DATASET
-from opencompass.utils import get_data_path
+from ais_bench.benchmark.openicl.icl_evaluator import BaseEvaluator
+from ais_bench.benchmark.registry import LOAD_DATASET
+from ais_bench.benchmark.utils import get_data_path
 
 from .base import BaseDataset
 
