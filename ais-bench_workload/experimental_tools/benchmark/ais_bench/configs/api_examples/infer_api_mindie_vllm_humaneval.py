@@ -17,7 +17,7 @@ datasets = [
 models = [
     dict(
         type=VLLMCustomAPIOld,
-        abbr='mindie-vllm-api-gpqa',
+        abbr='mindie-vllm-api-humaneval',
         max_seq_len=4096,
         query_per_second=1,
         rpm_verbose=False,

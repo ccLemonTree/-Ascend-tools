@@ -17,7 +17,7 @@ datasets = [
 models = [
     dict(
         type=VLLMCustomAPI,
-        abbr='vllm-api-general',
+        abbr='vllm-api-gpu-humaneval',
         max_seq_len=4096,
         query_per_second=1,
         rpm_verbose=False,
@@ -41,4 +41,4 @@ infer = dict(partitioner=dict(type=NaivePartitioner),
                  concurrent_users=2,
                  task=dict(type=OpenICLInferTask)), )
 
-work_dir = 'outputs/api_vllm_general/'
+work_dir = 'outputs/api-vllm-gpu-humaneval/'
