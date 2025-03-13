@@ -7,10 +7,10 @@ from ais_bench.benchmark.tasks import OpenICLInferTask
 with read_base():
     # from ais_bench.benchmark.configs.datasets.collections.chat_medium import datasets
     from ais_bench.benchmark.configs.summarizers.medium import summarizer
-    from ais_bench.benchmark.configs.datasets.gsm8k.gsm8k_gen import gsm8k_datasets
+    from ais_bench.benchmark.configs.datasets.humaneval.humaneval_gen_0_shot import humaneval_datasets
 
 datasets = [
-    *gsm8k_datasets,
+    *humaneval_datasets,
 ]
 
 
