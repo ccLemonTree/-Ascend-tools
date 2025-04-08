@@ -131,21 +131,7 @@ class HumanevalXEvaluator(BaseEvaluator):
         print(f"Absolute path of problem_file: {absolute_path}")
         print(f"Absolute path of go_dir: {go_dir}")
 
-        if score_call_count == 1:
-            file_path = "/home/y30047314/benchmark_out/outputs/api-mindie-vllm-humanevalx/20250403_093826/predictions/mindie-vllm-api-math500/humanevalx-python.json"
-            return {'accuracy': 1, 'details': 2}
-        elif score_call_count == 2:
-            file_path = "/home/y30047314/benchmark_out/outputs/api-mindie-vllm-humanevalx/20250403_093826/predictions/mindie-vllm-api-math500/humanevalx-cpp.json"
-            return {'accuracy': 1, 'details': 2}
-        elif score_call_count == 3:
-            file_path = "/home/y30047314/benchmark_out/outputs/api-mindie-vllm-humanevalx/20250403_093826/predictions/mindie-vllm-api-math500/humanevalx-go.json"
-            # return {'accuracy': 1, 'details': 2}
-        elif score_call_count == 4:
-            file_path = "/home/y30047314/benchmark_out/outputs/api-mindie-vllm-humanevalx/20250403_093826/predictions/mindie-vllm-api-math500/humanevalx-java.json"
-            return {'accuracy': 1, 'details': 2}
-        elif score_call_count == 5:
-            file_path = "/home/y30047314/benchmark_out/outputs/api-mindie-vllm-humanevalx/20250403_093826/predictions/mindie-vllm-api-math500/humanevalx-js.json"
-            return {'accuracy': 1, 'details': 2}
+
 
         # 打开文件并读取数据
         with open(file_path, "r") as f:
