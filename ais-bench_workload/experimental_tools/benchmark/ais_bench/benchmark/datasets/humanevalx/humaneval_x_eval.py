@@ -7,7 +7,7 @@
 #        http://www.apache.org/licenses/LICENSE-2.0
 
 #    Unless required by applicable law or agreed to in writing, software
-#    distributed under the License is distributed on an "AS IS" BASIS,
+#    distributed under the License is distsafe_openributed on an "AS IS" BASIS,
 #    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
@@ -23,19 +23,16 @@ import regex
 import numpy as np
 from tqdm.auto import tqdm
 
-from atb_llm.utils.file_utils import safe_open
-from atb_llm.utils.log.logging import logger
+from .file_utils import safe_open
 from .humaneval_x_utils import read_dataset, IMPORT_HELPER, estimate_pass_at_k, check_correctness
 
-
 LANGUAGE_NAME = {
-    "cpp"   : "CPP",
-    "go"    : "Go",
-    "java"  : "Java",
-    "js"    : "JavaScript",
+    "cpp": "CPP",
+    "go": "Go",
+    "java": "Java",
+    "js": "JavaScript",
     "python": "Python",
 }
-
 
 COMPLETION_ID_KEY = "completion_id"
 TEST_CODE_KEY = "test_code"
@@ -48,7 +45,7 @@ class EvalConfig:
     tmp_dir: str = "./"
     n_workers: int = 32
     timeout: float = 500.0
-    problem_file: str = "../data/humaneval_python.jsonl.gz"
+    problem_file: str = "./benchmark/ais_bench//datasets/humanevalx/humanevalx_python.jsonl.gz"
     out_dir: str = None
     k: Tuple[int, int, int] = (1, 10, 100)
     test_groundtruth: bool = False
@@ -66,6 +63,7 @@ def process_humaneval_test(sample, problems, example_test=False):
         test = problems[task_id][example_test_key]
     else:
         test = problems[task_id]["test"]
+
     code = sample["generation"]
 
     # Pre-process for different languages
@@ -132,7 +130,7 @@ def evaluate_functional_correctness(config: EvalConfig):
     task_id_key = TASK_ID_KEY
 
     if config.example_test:
-        logger.info("Example test...")
+        pass
 
     problems = read_dataset(config.problem_file,
                             dataset_type="humaneval")
@@ -164,7 +162,6 @@ def evaluate_functional_correctness(config: EvalConfig):
         results = defaultdict(list)
 
         if config.test_groundtruth:
-            logger.info("Testing ground truth...")
             for sample in tqdm(problems.values()):
                 task_id = sample[task_id_key]
                 lang = task_id.split("/")[0].lower()
@@ -174,6 +171,7 @@ def evaluate_functional_correctness(config: EvalConfig):
                 sample["generation"] = sample["canonical_solution"]
                 sample[test_code_key] = process_humaneval_test(sample, problems, config.example_test)
                 if sample[test_code_key] is None:
+                    print(f"Skipping task {task_id} due to missing test code.")  # 跳过的任务
                     continue
                 config_dict = {
                     "language_type": lang,
@@ -188,9 +186,9 @@ def evaluate_functional_correctness(config: EvalConfig):
                 completion_id[task_id] += 1
                 n_samples += 1
         else:
-            logger.info("Reading samples...")
             for sample in tqdm(sample_jsonl):
                 task_id = sample[task_id_key]
+
                 lang = task_id.split("/")[0].lower()
                 if translation_mode:
                     task_id = sample[task_id_key].split("/")[-1]
@@ -224,43 +222,28 @@ def evaluate_functional_correctness(config: EvalConfig):
                 completion_id[task_id] += 1
                 n_samples += 1
 
-        logger.info(completion_id)
         if len(completion_id) == len(problems):
             evaluate_pass_at_k = True
         else:
             evaluate_pass_at_k = False
 
-        logger.info("Running test suites...")
         for future in tqdm(as_completed(futures), total=len(futures)):
             result = future.result()
             results[result[task_id_key]].append((result[completion_id_key], result))
 
-    # Calculate pass@k.
-    total, correct, passed_all = [], [], []
-    results = {k: results[k] for k in sorted(results)}
+    # Calculate accuracy
+    total, correct, details = [], [], []
     for result in results.values():
-        passed_saved = [r[1]["passed"] for r in result]
-        passed_all.extend(passed_saved)
-        total.append(len(passed_saved))
-        correct.append(sum(passed_saved))
-    
-    total = np.array(total)
-    correct = np.array(correct)
+        for r in result:
+            passed = r[1].get('passed', False)
+            total.append(1)
+            correct.append(1 if passed else 0)
+            details.append({'task_id': r[0], 'passed': passed, 'result': r[1]})
 
-    pass_at_k = {}
-    if evaluate_pass_at_k:
-        ks = config.k
-        pass_at_k = {
-            f"pass@{k}": estimate_pass_at_k(total, correct, k).mean() 
-            for k in ks 
-            if (total >= k).all()
-        }
-        logger.info(pass_at_k)
-    else:
-        logger.info("Total: %d", np.sum(total))
-        logger.info("Correct: %d", np.sum(correct))
+    accuracy = 100 * sum(correct) / sum(total) if total else 0
 
-    logger.info("Writing to: %s", out_file)
+    result = {'accuracy': accuracy, 'details': details}
+
     fp = safe_open(out_file, 'w')
     for res in results.values():
         for r in res:
@@ -268,7 +251,7 @@ def evaluate_functional_correctness(config: EvalConfig):
     fp.close()
 
     with safe_open(out_file, "ab") as fp:
-        fp.write((json.dumps(pass_at_k) + "\n").encode('utf-8'))
+        fp.write((json.dumps(result) + "\n").encode('utf-8'))
 
-    logger.info("Evaluation finished.")
-    return pass_at_k, passed_all
+    return result  # Only return the required result
+
