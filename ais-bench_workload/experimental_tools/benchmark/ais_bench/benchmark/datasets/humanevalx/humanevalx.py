@@ -72,10 +72,6 @@ def generate_predictions_from_file(file_path, language):
     return predictions
 
 
-# Global counter variable
-score_call_count = 0
-
-
 class HumanevalXEvaluator(BaseEvaluator):
     """Evaluator for humanevalx.
 
@@ -115,30 +111,15 @@ class HumanevalXEvaluator(BaseEvaluator):
         super().__init__()
 
     def score(self, predictions, references, test_set):
-
-        global score_call_count
-        # Increment the counter each time the function is called
-        score_call_count += 1
         prompts = [item['prompt'] for item in test_set]
-        print(f"self.language{self.language}")
         problem_file = f'benchmark/ais_bench/datasets/humanevalx/humanevalx_{self.language}.jsonl.gz'
         # Get the absolute path
-        absolute_path = os.path.abspath(problem_file)
+        problem_file = os.path.abspath(problem_file)
         import json
         # 定义文件路径
         go_dir = f'./benchmark/ais_bench/benchmark/datasets/humanevalx/go/evaluation'
+
         go_dir = os.path.abspath(go_dir)
-        print(f"Absolute path of problem_file: {absolute_path}")
-        print(f"Absolute path of go_dir: {go_dir}")
-
-
-
-        # 打开文件并读取数据
-        with open(file_path, "r") as f:
-            data = json.load(f)
-
-        # 提取并打印 predictions
-        predictions = [item["prediction"] for item in data.values()]
 
         predictions = [{
             'task_id':
@@ -171,7 +152,6 @@ class HumanevalXEvaluator(BaseEvaluator):
 
                 # 调用评估函数进行功能正确性评估
                 result = evaluate_functional_correctness(config)
-
 
                 return result
 
