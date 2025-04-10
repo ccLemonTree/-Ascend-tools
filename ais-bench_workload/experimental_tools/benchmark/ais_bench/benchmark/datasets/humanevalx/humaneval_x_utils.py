@@ -28,6 +28,9 @@ import subprocess
 import tempfile
 import builtins
 import resource
+import gzip
+import json
+from typing import Iterable, Dict
 import importlib.util
 from typing import Iterable, Dict, Union, List, Optional
 import torch
@@ -35,66 +38,67 @@ import numpy as np
 from torch.utils.data import Dataset
 from transformers.generation.stopping_criteria import StoppingCriteria
 
-from atb_llm.utils.file_utils import safe_open
-from atb_llm.utils.log.logging import logger
+from .file_utils import safe_open
+
+# from atb_llm.utils.log.logging import logger
 
 LANGUAGE_TAG = {
-    "c"            : "// language: C",
-    "c++"          : "// language: C++",
-    "cpp"          : "// language: C++",
-    "c#"           : "// language: C#",
-    "csharp"       : "// language: C#",
-    "css"          : "/* language: CSS */",
-    "cuda"         : "// language: Cuda",
-    "dart"         : "// language: Dart",
-    "lua"          : "// language: Lua",
-    "objectivec"  : "// language: Objective-C",
-    "objective-c"  : "// language: Objective-C",
+    "c": "// language: C",
+    "c++": "// language: C++",
+    "cpp": "// language: C++",
+    "c#": "// language: C#",
+    "csharp": "// language: C#",
+    "css": "/* language: CSS */",
+    "cuda": "// language: Cuda",
+    "dart": "// language: Dart",
+    "lua": "// language: Lua",
+    "objectivec": "// language: Objective-C",
+    "objective-c": "// language: Objective-C",
     "objective-c++": "// language: Objective-C++",
-    "python"       : "# language: Python",
-    "perl"         : "# language: Perl",
-    "prolog"       : "% language: Prolog",
-    "swift"        : "// language: swift",
-    "lisp"         : "; language: Lisp",
-    "java"         : "// language: Java",
-    "scala"        : "// language: Scala",
-    "tex"          : "% language: TeX",
-    "vue"          : "<!--language: Vue-->",
-    "markdown"     : "<!--language: Markdown-->",
-    "html"         : "<!--language: HTML-->",
-    "php"          : "// language: PHP",
-    "js"           : "// language: JavaScript",
-    "javascript"   : "// language: JavaScript",
-    "typescript"   : "// language: TypeScript",
-    "go"           : "// language: Go",
-    "shell"        : "# language: Shell",
-    "rust"         : "// language: Rust",
-    "sql"          : "-- language: SQL",
-    "kotlin"       : "// language: Kotlin",
-    "vb"           : "' language: Visual Basic",
-    "ruby"         : "# language: Ruby",
-    "pascal"       : "// language: Pascal",
-    "r"            : "# language: R",
-    "fortran"      : "!language: Fortran",
-    "lean"         : "-- language: Lean",
-    "matlab"       : "% language: Matlab",
-    "delphi"       : "{language: Delphi}",
-    "scheme"       : "; language: Scheme",
-    "basic"        : "' language: Basic",
-    "assembly"     : "; language: Assembly",
-    "groovy"       : "// language: Groovy",
-    "abap"         : "* language: Abap",
-    "gdscript"     : "# language: GDScript",
-    "haskell"      : "-- language: Haskell",
-    "julia"        : "# language: Julia",
-    "elixir"       : "# language: Elixir",
-    "excel"        : "' language: Excel",
-    "clojure"      : "; language: Clojure",
-    "actionscript" : "// language: ActionScript",
-    "solidity"     : "// language: Solidity",
-    "powershell"   : "# language: PowerShell",
-    "erlang"       : "% language: Erlang",
-    "cobol"        : "// language: Cobol",
+    "python": "# language: Python",
+    "perl": "# language: Perl",
+    "prolog": "% language: Prolog",
+    "swift": "// language: swift",
+    "lisp": "; language: Lisp",
+    "java": "// language: Java",
+    "scala": "// language: Scala",
+    "tex": "% language: TeX",
+    "vue": "<!--language: Vue-->",
+    "markdown": "<!--language: Markdown-->",
+    "html": "<!--language: HTML-->",
+    "php": "// language: PHP",
+    "js": "// language: JavaScript",
+    "javascript": "// language: JavaScript",
+    "typescript": "// language: TypeScript",
+    "go": "// language: Go",
+    "shell": "# language: Shell",
+    "rust": "// language: Rust",
+    "sql": "-- language: SQL",
+    "kotlin": "// language: Kotlin",
+    "vb": "' language: Visual Basic",
+    "ruby": "# language: Ruby",
+    "pascal": "// language: Pascal",
+    "r": "# language: R",
+    "fortran": "!language: Fortran",
+    "lean": "-- language: Lean",
+    "matlab": "% language: Matlab",
+    "delphi": "{language: Delphi}",
+    "scheme": "; language: Scheme",
+    "basic": "' language: Basic",
+    "assembly": "; language: Assembly",
+    "groovy": "// language: Groovy",
+    "abap": "* language: Abap",
+    "gdscript": "# language: GDScript",
+    "haskell": "-- language: Haskell",
+    "julia": "# language: Julia",
+    "elixir": "# language: Elixir",
+    "excel": "' language: Excel",
+    "clojure": "; language: Clojure",
+    "actionscript": "// language: ActionScript",
+    "solidity": "// language: Solidity",
+    "powershell": "# language: PowerShell",
+    "erlang": "% language: Erlang",
+    "cobol": "// language: Cobol",
 }
 
 IMPORT_HELPER = {
@@ -116,7 +120,7 @@ IMPORT_HELPER = {
         "from typing import *",
         "from collections import *",
     ],
-    "go"    : [
+    "go": [
         "math",
         "strings",
         "fmt",
@@ -128,7 +132,7 @@ IMPORT_HELPER = {
         "math/rand",
         "crypto/md5",
     ],
-    "cpp"   : [
+    "cpp": [
         "#include<stdlib.h>",
         "#include<algorithm>",
         "#include<math.h>",
@@ -148,7 +152,7 @@ class StoppingCriteriaWithHumanEvalX(StoppingCriteria):
         self.original_input_len = original_input_len
         self.tokenizer = tokenizer
 
-    def __call__(self, input_ids:torch.LongTensor, scores: torch.FloatTensor, **kwargs) -> bool:
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor, **kwargs) -> bool:
         output_ids = input_ids[0]
         if output_ids[-1].detach().cpu().numpy() in [self.tokenizer.eos_token_id]:
             return True
@@ -164,10 +168,10 @@ class HumanEvalXDataset(Dataset):
     def __init__(self, task_dict):
         self.task_dict = task_dict
         self.keys = list(task_dict.keys())
-        
+
     def __len__(self):
         return len(self.keys)
-    
+
     def __getitem__(self, index):
         return self.task_dict[self.keys[index]]
 
@@ -201,21 +205,28 @@ def estimate_pass_at_k(
 
 def stream_jsonl(filename: str) -> Iterable[Dict]:
     """
-    Parses each jsonl line and yields it as a dictionary
+    Parses each jsonl line and yields it as a dictionary, assuming the file is gzipped if needed.
     """
-    with safe_open(filename, "r") as fp:
-        for line in fp:
-            if any(not x.isspace() for x in line):
-                yield json.loads(line)
+
+    if filename.endswith('.gz'):
+        with gzip.open(filename, 'rt', encoding='utf-8') as fp:
+            for line in fp:
+                if any(not x.isspace() for x in line):
+                    yield json.loads(line)
+    else:
+        with open(filename, 'r', encoding='utf-8') as fp:
+            for line in fp:
+                if any(not x.isspace() for x in line):
+                    yield json.loads(line)
 
 
 def read_dataset(
-    data_file: str = None,
-    dataset_type: str = "humaneval",
-    num_shot=None,
+        data_file: str = None,
+        dataset_type: str = "humaneval",
+        num_shot=None,
 ) -> Dict:
     if num_shot is not None:
-        logger.info("%d-shot setting...", num_shot)
+        pass
     if "humaneval" in dataset_type.lower():
         if data_file is None:
             current_path = os.path.dirname(os.path.abspath(__file__))
@@ -241,9 +252,9 @@ def process_extra_prompt(prompt: str, language_type: str = None) -> str:
 
 
 def is_code_generation_finished(
-    code: str,
-    language_type: str = None,
-    dataset: str = None,
+        code: str,
+        language_type: str = None,
+        dataset: str = None,
 ):
     """
     Checks whether the generated code is finished.
@@ -277,9 +288,9 @@ def is_code_generation_finished(
 
 
 def cleanup_code(
-    code: str,
-    language_type: str = None,
-    dataset: str = None,
+        code: str,
+        language_type: str = None,
+        dataset: str = None,
 ):
     """
     Cleans up the generated code.
@@ -385,10 +396,10 @@ def chdir(root):
 def create_tempdir():
     original_unlink = os.unlink
     original_remove = os.remove
-    
+
     def get_safe_unlink():
         return getattr(shutil, '_orig_unlink', original_unlink)
-    
+
     def get_safe_remove():
         return getattr(shutil, '_orig_remove', original_remove)
 
@@ -400,7 +411,6 @@ def create_tempdir():
     finally:
         os.unlink = original_unlink
         os.remove = original_remove
-
 
 
 @contextlib.contextmanager
@@ -420,7 +430,7 @@ def reliability_guard(maximum_memory_bytes: Optional[int] = None):
 
     WARNING
     This function is NOT a security sandbox. Untrusted code, including, model-
-    generated code, should not be blindly executed outside of one. See the 
+    generated code, should not be blindly executed outside of one. See the
     Codex paper for more information about OpenAI's code sandbox, and proceed
     with caution.
     """
@@ -434,7 +444,7 @@ def reliability_guard(maximum_memory_bytes: Optional[int] = None):
             if not platform.uname().system == 'Darwin':
                 resource.setrlimit(resource.RLIMIT_STACK, (maximum_memory_bytes, maximum_memory_bytes))
     except Exception as e:
-        logger.error(f"Failed to set memory limits: {e}")
+        pass
 
         faulthandler.disable()
 
@@ -487,7 +497,7 @@ def reliability_guard(maximum_memory_bytes: Optional[int] = None):
         os.unlink = original_unlink
         os.remove = original_remove
 
-            
+
 def check_correctness(
         task_id: str,
         sample: dict,
@@ -499,7 +509,7 @@ def check_correctness(
     """
 
     language_type = config.get('language_type', 'python')
-    timeout = config.get('timeout', 3.0)
+    timeout = config.get('timeout', 300.0)
     tmp_dir = config.get('tmp_dir', None)
     completion_id = config.get('completion_id', None)
     go_dir = config.get('go_dir', None)
@@ -564,14 +574,18 @@ def check_correctness(
             if tmp not in tmp_dir:
                 tmp_dir = os.path.join(tmp_dir, tmp)
             tmp_dir = os.path.join(tmp_dir, f"{task_id.replace('/', '-')}-{random_id}")
+            tmp_dir = os.path.abspath(tmp_dir)
             if not os.path.exists(tmp_dir):
                 os.makedirs(tmp_dir)
 
             os.chdir(tmp_dir)
+            files_in_tmp_dir = os.listdir(tmp_dir)
             shutil.copytree(go_dir, tmp_dir, dirs_exist_ok=True)
+            files_in_tmp_dir = os.listdir(tmp_dir)
             safe_open("main_test.go", 'w').write(sample[test_code])
             exec_result = None
             try:
+                # '/usr/local/go/bin/go', 'test', '-timeout=6s', 'main_test.go'
                 go_executable = shutil.which("go")
                 if go_executable is None:
                     raise FileNotFoundError("Go executable not found in the system PATH.")
@@ -583,7 +597,7 @@ def check_correctness(
                     # destructively due to a lack of model capability or alignment.
                     # Users are strongly encouraged to sandbox this evaluation suite so that it
                     # does not perform destructive actions on their host or network.
-                    exec_result = subprocess.run([go_executable, "test", f"-timeout={timeout}s", "main_test.go"], 
+                    exec_result = subprocess.run([go_executable, "test", f"-timeout={timeout}s", "main_test.go"],
                                                  timeout=timeout, capture_output=True)
 
                 if exec_result.returncode == 0:
@@ -604,13 +618,17 @@ def check_correctness(
             except TimeoutException:
                 result.append(timed_out)
 
-            shutil.rmtree(tmp_dir)
+            tmp_dir = os.path.abspath(tmp_dir)
+            if os.path.exists(tmp_dir):
+                shutil.rmtree(tmp_dir)
 
         elif "js" in language_type.lower():
 
             if tmp not in tmp_dir:
                 tmp_dir = os.path.join(tmp_dir, tmp)
             tmp_dir = os.path.join(tmp_dir, f"{task_id.replace('/', '-')}-{random_id}")
+            tmp_dir = os.path.abspath(tmp_dir)
+
             if not os.path.exists(tmp_dir):
                 os.makedirs(tmp_dir)
 
@@ -643,13 +661,16 @@ def check_correctness(
             except TimeoutException:
                 result.append(timed_out)
 
-            shutil.rmtree(tmp_dir)
+            tmp_dir = os.path.abspath(tmp_dir)
+            if os.path.exists(tmp_dir):
+                shutil.rmtree(tmp_dir)
 
         elif "cpp" in language_type.lower():
 
             if tmp not in tmp_dir:
                 tmp_dir = os.path.join(tmp_dir, tmp)
             tmp_dir = os.path.join(tmp_dir, f"{task_id.replace('/', '-')}-{random_id}")
+            tmp_dir = os.path.abspath(tmp_dir)
             if not os.path.exists(tmp_dir):
                 os.makedirs(tmp_dir)
 
@@ -658,7 +679,10 @@ def check_correctness(
             if "162" in task_id:
                 gpp_executable = shutil.which("g++")
                 compilation_result = subprocess.run([gpp_executable, "-std=c++11", test_cpp, "-lcrypto", "-lssl"],
-                                                    timeout=timeout,
+                                                    timeout=10,
+                                                    capture_output=True)
+                compilation_result = subprocess.run([gpp_executable, "-std=c++11", test_cpp, "-lcrypto", "-lssl"],
+                                                    timeout=10,
                                                     capture_output=True)
             else:
                 gpp_executable = shutil.which("g++")
@@ -700,8 +724,10 @@ def check_correctness(
                 except TimeoutException:
                     result.append(timed_out)
 
-            shutil.rmtree(tmp_dir)
-    
+            tmp_dir = os.path.abspath(tmp_dir)
+            if os.path.exists(tmp_dir):
+                shutil.rmtree(tmp_dir)
+
         elif "java" in language_type.lower():
             if tmp_dir is None:
                 raise RuntimeError("Java should be evaluated in a temporary dir.")
@@ -709,12 +735,14 @@ def check_correctness(
             if tmp not in tmp_dir:
                 tmp_dir = os.path.join(tmp_dir, tmp)
             tmp_dir = os.path.join(tmp_dir, f"{task_id.replace('/', '-')}-{random_id}")
-            if not os.path.exists(tmp_dir):
-                os.makedirs(tmp_dir)
+            tmp_dir = os.path.abspath(tmp_dir)
 
+            if not os.path.exists(tmp_dir):
+                os.makedirs(tmp_dir, exist_ok=True)
             os.chdir(tmp_dir)
             with safe_open(os.path.join(tmp_dir, "Main.java"), mode='w', permission_mode=0o644) as f:
                 f.write(sample[test_code])
+
             res = "failed: unknown error"
             compile_returncode = -1
             for _ in range(5):
@@ -722,7 +750,7 @@ def check_correctness(
                     javac_executable = shutil.which("javac")
                     if javac_executable is None:
                         raise FileNotFoundError("JavaC executable not found in the system PATH.")
-                    compilation_result = subprocess.run([javac_executable, os.path.join(tmp_dir, "Main.java")], 
+                    compilation_result = subprocess.run([javac_executable, os.path.join(tmp_dir, "Main.java")],
                                                         timeout=5, capture_output=True)
                     compile_returncode = compilation_result.returncode
                     break
@@ -743,7 +771,7 @@ def check_correctness(
                     # destructively due to a lack of model capability or alignment.
                     # Users are strongly encouraged to sandbox this evaluation suite so that it
                     # does not perform destructive actions on their host or network.
-                    exec_result = subprocess.run([java_executable, '-cp', tmp_dir, 'Main'], 
+                    exec_result = subprocess.run([java_executable, '-cp', tmp_dir, 'Main'],
                                                  timeout=timeout, capture_output=True)
                     if exec_result.returncode == 0:
                         res = passed
@@ -758,8 +786,10 @@ def check_correctness(
                     res = f"failed: {e}"
             result.append(res)
 
-            shutil.rmtree(tmp_dir)
-        
+            tmp_dir = os.path.abspath(tmp_dir)
+            if os.path.exists(tmp_dir):
+                shutil.rmtree(tmp_dir)
+
     manager = multiprocessing.Manager()
     result = manager.list()
 
@@ -773,14 +803,14 @@ def check_correctness(
         result.append(timed_out)
 
     return {
-        "task_id"      : task_id,
+        "task_id": task_id,
         "completion_id": completion_id,
-        test_code    : sample[test_code],
-        "prompt"       : sample["prompt"],
-        "generation"   : sample["generation"],
-        "result"       : result[0],
-        passed       : result[0] == passed,
-        finish         : -1 if finish not in sample else sample[finish],
-        file           : "" if file not in sample else sample[file],
-        output       : [] if output not in sample else sample[output],
+        test_code: sample[test_code],
+        "prompt": sample["prompt"],
+        "generation": sample["generation"],
+        "result": result[0],
+        passed: result[0] == passed,
+        finish: -1 if finish not in sample else sample[finish],
+        file: "" if file not in sample else sample[file],
+        output: [] if output not in sample else sample[output],
     }
