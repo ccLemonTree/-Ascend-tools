@@ -130,7 +130,6 @@ class HumanevalXEvaluator(BaseEvaluator):
 
         } for i, (pred, refer, prompt) in enumerate(zip(predictions, references, prompts))]
 
-        # 恢复 timeout
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_out_path = osp.join(tmp_dir,
                                     f'humanevalx_{self.language}.json')
@@ -138,15 +137,6 @@ class HumanevalXEvaluator(BaseEvaluator):
                 for pred in predictions:
                     f.write(json.dumps(pred) + '\n')
 
-                import shutil
-
-                # 复制文件到当前路径
-                shutil.copy(tmp_out_path, './humanevalx_copy.json')
-
-                # 打印复制文件路径
-                print(f"File copied to current directory: ./humanevalx_copy.json")
-                # 配置评估参数
-                print(f"Temporary output path: {tmp_out_path}")
                 config = EvalConfig(input_file=tmp_out_path, timeout=self.timeout, problem_file=problem_file,
                                     go_dir=go_dir)
 
