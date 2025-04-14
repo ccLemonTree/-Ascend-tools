@@ -97,7 +97,7 @@ class MindieLLMModel(PerformanceModel):
 
     def handle_perf_result(self, output_filepath, output_filename):
         e2e_latency = sum(self.batch_latencies)
-        if self.pa_runner_perf_file_path is not None and self.input_token_len is not None: # get pa runner special performance data
+        if self.pa_runner_perf_file_path is not None and self.input_token_len is not None and self.rank == 0: # get pa runner special performance data
             if not os.path.exists(output_filepath):
                 os.makedirs(output_filepath, mode=0o750)
             json_path = os.path.join(output_filepath, f"pa_runner_special_perf_data_{output_filename}.json")
@@ -189,16 +189,15 @@ class MindieLLMModel(PerformanceModel):
             inputs = self._trans_to_input_ids(inputs)
             inputs = [self._padding_input_ids(input_ids) for input_ids in inputs]
 
-        with torch.no_grad():
-            generate_texts, _, e2e_latency_per_bs = self.pa_runner.infer(inputs,
-                                                        len(inputs),
-                                                        max_out_len,
-                                                        self.ignore_eos,
-                                                        self.is_chat_model)
+        generate_texts, _, e2e_latency_per_bs = self.pa_runner.infer(inputs,
+                                                    len(inputs),
+                                                    max_out_len,
+                                                    self.ignore_eos,
+                                                    self.is_chat_model)
 
         if hasattr(self, "is_performance") and self.is_performance:
             self.batch_latencies.append(e2e_latency_per_bs)
-            if self.pa_runner_perf_file_path is not None and self.input_token_len is not None: # get pa runner special performance data
+            if self.pa_runner_perf_file_path is not None and self.input_token_len is not None and self.rank == 0: # get pa runner special performance data
                 with open(self.pa_runner_perf_file_path, mode='r', encoding='utf-8') as file:
                     csv_reader = csv.reader(file)
                     next(csv_reader)
