@@ -88,7 +88,7 @@ processor:
     gmask_token: '[gMASK]'
     pad_token: '<pad>'
     unk_token: '<unk>'
-    # vocab_file: "/path/to/tokenizer.model"
+    vocab_file: "/path/to/tokenizer.model" # real abs tokenizer path
   type: GLMProcessor
 
 # ==== dataset config ====
