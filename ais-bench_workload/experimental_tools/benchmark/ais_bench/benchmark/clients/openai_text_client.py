@@ -8,10 +8,15 @@ from ais_bench.benchmark.utils import MiddleData
 class OpenAITextClient(BaseClient, ABC):
     def construct_request_body(
         self,
-        inputs: dict,
+        inputs: str,
         parameters: dict = None,
     ) -> dict:
-        return inputs
+        data = dict(
+            prompt = inputs,
+            stream = False,
+        )
+        data = data | parameters
+        return data
 
     def update_middle_data(self, res: dict, inputs: MiddleData):
         try:
