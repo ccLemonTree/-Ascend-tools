@@ -42,7 +42,7 @@ AISBench包括如下工具：
 | 工具名               | 工具及资料获取                                               |
 | -------------------- | ------------------------------------------------------------ |
 | AISBench测试基准工具 | 请从[人工智能系统性能基准工作组](https://www.aisbench.com/tool)获取。 |
-| AISBench模型负载工具 | 训练负载：https://gitee.com/aisbench/training<br/>推理负载：https://gitee.com/aisbench/inference<br/>历史版本：https://gitee.com/ascend/tools/tree/master/ais-bench_workload/src |
+| AISBench模型负载工具 | 训练负载：https://gitee.com/aisbench/training<br/>推理负载：https://gitee.com/aisbench/inference |
 | AISBench推理工具     | https://gitee.com/ascend/tools/tree/master/ais-bench_workload/tool/ais_bench |
 
 ## 贡献
