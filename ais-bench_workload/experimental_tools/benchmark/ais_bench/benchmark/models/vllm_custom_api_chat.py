@@ -46,6 +46,7 @@ class VLLMCustomAPIChat(PerformanceAPIModel):
     """
 
     is_api: bool = True
+    is_chat_api: bool = True
 
     def __init__(self,
                  path: str = "",
@@ -76,6 +77,7 @@ class VLLMCustomAPIChat(PerformanceAPIModel):
         self.endpoint_url = os.path.join(self.base_url, "chat/completions")
         self.model= model if model else self._get_service_model_path()
         self.client = custom_client(self.endpoint_url, retry)
+        self.is_multi_modal = False
 
     def encode_input(self, prompt: list) -> Tuple[float, List[int]]:
         """Encode a string into tokens, measuring processing time."""
@@ -160,7 +162,10 @@ class VLLMCustomAPIChat(PerformanceAPIModel):
         if max_out_len <= 0:
             return ''
 
-        if isinstance(input, (str, list)):
+        if isinstance(input, str) or self.is_multi_modal:
+            messages = [{'role': 'user', 'content': input}]
+        elif is_mm_prompt(input):
+            self.is_multi_modal = True
             messages = [{'role': 'user', 'content': input}]
         else:
             messages = []
@@ -213,6 +218,7 @@ class VLLMCustomAPIChatStream(PerformanceAPIModel):
     """
 
     is_api: bool = True
+    is_chat_api: bool = True
 
     def __init__(self,
                  path,
