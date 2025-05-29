@@ -19,6 +19,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <cstdint>
 #include "Base/ErrorCode/ErrorCode.h"
 
 namespace Base {
