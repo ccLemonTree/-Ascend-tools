@@ -1,313 +1,263 @@
-# AISBench benchmark评测工具
+# AISBench Benchmark评测工具
 ## 简介
-AISBench benchmark评测工具是基于opencompass开发的评测工具，兼容opencompass的配置文件、数据集、模型后端等具体实现。目前支持评测不同配置参数下的推理精度或推理性能（注：当前AISbench不支持同时测评精度和性能）。
+AISBench Benchmark 是基于 OpenCompass 构建的模型评测工具，兼容 OpenCompass 的配置体系、数据集结构与模型后端实现，并在此基础上扩展了对服务化模型的支持能力。
+
+当前，AISBench 支持两大类推理任务的评测场景：
+
+✅ [精度评测](#精度测试)：支持对服务化模型和本地模型在各类问答、推理基准数据集上的精度验证。
+
+🚀 [服务化性能评测](#性能测试)：支持对服务化模型的延迟与吞吐率评估，并可进行压测场景下的极限性能测试。
 
 ## 工具安装
-AISBench benchmark是由python开发的工具，要求`python == 3.10`
-本工具的依赖较多，推荐在conda虚拟环境下安装。
+✅ 环境要求
+
+**Python 版本**：仅支持 Python **3.10** 或 **3.11**
+
+不支持 Python 3.9 及以下，也不兼容 3.12 及以上版本
+
+**推荐使用 Conda 管理环境**，以避免依赖冲突
 ```shell
 conda create --name ais_bench python=3.10 -y
 conda activate ais_bench
 ```
 
-目前只支持源码构建安装，请确保安装环境网络畅通：
+📦 安装方式（源码安装）
 
+AISBench 当前仅提供源码安装方式，请确保安装环境联网：
 ```shell
-git clone https://gitee.com/ascend/tools.git
-cd tools/
-git checkout develop
-cd ais-bench_workload/experimental_tools/benchmark
+git clone https://gitee.com/aisbench/benchmark.git
+cd benchmark/
 pip3 install -e ./
 ```
-安装过程中会自动安装基础依赖。
-因为当前工具的模型后端都是服务化api后端，因此需要额外安装服务化的依赖：
+该命令会自动安装核心依赖。
+
+⚙️ 服务化框架支持（可选）
+
+若需评估服务化模型（如 vLLM、Triton 等），需额外安装相关依赖：
 ```shell
 pip3 install -r requirements/api.txt
-pip3 install -r requirements/extra.txt
 ```
 
 ## 工具卸载
-执行命令：
+如需卸载 AISBench Benchmark，可执行以下命令：
 ```shell
 pip3 uninstall ais_bench_benchmark
 ```
+如需进一步配置、使用 CLI 或 Python 脚本发起评测任务，请参考[快速入门指南](#快速入门)。
 
 ## 快速入门
-在本工具的评测中，每个评估任务由评测模式、待评估的模型后端和数据集组成，可以通过命令行或配置文件两种方式来指定模型后端和数据集。评测模式支持精度测评和性能测评两种模式，精度测评场景详见[精度测评](./Accuracy.md) 性能测评场景详见[性能测评](./Performance.md)
+在 AISBench 中，每个评测任务由模型后端和数据集共同定义。支持两种配置方式：
 
-## 完整命令行说明
+[命令行接口 (CLI)](#命令行界面CLI指定模型和数据集)：适用于简单场景，启动便捷
 
-### 命令格式说明
-```shell
-ais_bench [OPTIONS]
+[Python 配置文件](Python配置文件指定模型和数据集)：适用于复杂或批量评测任务，配置灵活可复用
+
+> ⚠️ 注意： 所有评测任务依赖预配置的数据集。请参考 [数据集准备指南](./doc/users_guide/datasets.md) 进行数据集配置。
+
+### 命令行界面CLI指定模型和数据集
+#### 命令说明
+在任意路径下执行CLI命令：
+  ```bash
+    # 命令行界面 (CLI)
+    ais_bench --models {模型配置} --datasets {数据集配置} [OPTIONS]
+    #示例：ais_bench --models vllm_api_general --datasets gsm8k_gen
 ```
-其中[OPTIONS]为ais_bench的可选参数，具体参数如[参数说明](#参数说明)
+基本参数说明：
+- `--models`: 模型配置名称，支持的模型配置可参考：[模型配置说明](./doc/users_guide/models.md)
+- `--datasets`: 数据集配置名称，请先按照[数据准备](#数据准备)完成对应数据集的配置
 
-### 使用示例
-```shell
-# 命令行方式：gsm8k数据集在mindie后端模型下的性能测评（需配置好数据集和后端模型信息）
-ais_bench -m perf --models mindie_stream_api_general --datasets gsm8k_gen
-# 配置文件方式：gsm8k数据集在vllm后端模型下的精度测评（需配置好数据集和后端模型信息）
-ais_bench ais_bench/configs/api_examples/infer_vllm_api_general.py --debug
+`[OPTIONS]`为ais_bench的可选参数，若想进行更加自定义的评测，例如中断续推、结果可视化或日志调试可以查看[CLI全量参数说明](doc/users_guide/cli_args.md)
+#### 示例：vLLM 服务化后端测评
+测评vLLM 服务化后端为例，修改其[`v1/chat/completions`](./ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py)子服务的模型配置文件
+```python
+from ais_bench.benchmark.models import VLLMCustomAPIChat
+
+models = [
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChat,
+        abbr='vllm-api-general-chat',
+        path="",
+        model="DeepSeek-R1",        # 指定服务端已加载模型名称
+        request_rate = 0,
+        retry = 2,
+        host_ip = "localhost",      # 指定推理服务的IP
+        host_port = 8080,           # 指定推理服务的端口
+        max_out_len = 512,
+        batch_size=1,
+        generation_kwargs = dict(
+            temperature = 0.5,
+            top_k = 10,
+            top_p = 0.95,
+            seed = None,
+            repetition_penalty = 1.03,
+        )
+    )
+]
 ```
-
-### 参数说明
-|参数|说明|样例|
-| ----- | ----- | ---- |
-|config|启动用的配置文件路径(.py)，在“配置文件指定模型和数据集”方式中必须配置，与“命令行指定模型和数据集”方式配置--models和--datasets参数二选一，为ais_bench命令行的第一个参数。自定义配置文件可参考[自定义配置文件样例列表](#自定义配置文件样例列表)|ais_bench xxx/yyy.py|
-|--models|指定模型推理后端任务名称（对应ais_bench/benchmark/configs/models路径下一个已经实现的默认模型配置文件），支持传入多个任务名称，支持的任务范围请参考[任务支持范围](#任务支持范围)章节<br>此参数在“命令行指定模型和数据集”方式中必须配置，与“配置文件指定模型和数据集”方式中配置的`config` 参数二选一|--models vllm_api_general|
-|--datasets|指定数据集任务名称（对应ais_bench/benchmark/configs/datasets路径下一个已经实现的默认数据集配置文件），支持的任务范围请参考[任务支持范围](#任务支持范围)章节<br>此参数在“命令行指定模型和数据集”方式中必须配置，与“配置文件指定模型和数据集”方式中配置的`config`参数二选一|--datasets gsm8k_gen|
-|--summarizer|指定结果总结任务名称（对应ais_bench/benchmark/configs/summarizers路径下一个已经实现的默认模型配置文件），支持的任务范围请参考[任务支持范围](#任务支持范围)章节|--summarizer medium|
-|--debug|debug模式开关，配置该参数表示开启，未配置表示关闭，默认未配置|--debug|
-|--dry-run|dry run模式（只打屏不实际跑任务）开关，配置该参数表示开启，未配置表示关闭，默认未配置|--dry-run|
-|--mode 或 -m|可选["all", "infer", "eval", "viz", "perf"]，默认"all"，性能测评需指定为perf，每个模式如何运行参考[运行模式说明](#运行模式说明)|--mode infer <br>-m all|
-|--reuse 或 -r|指定重复使用的工作路径下的文件夹时间戳，如果此可选命令不加参数，默认寻找--work_dir指定的工作路径下最新的时间戳|--reuse <br>-r 20250126_144254|
-|--work-dir 或 -w|评测任务的工作路径，用于落盘评测过程中的结果文件，默认outputs/default| --work-dir /path/to/work <br>-w /path/to/work|
-|--config-dir|models，datasets和summarizers配置文件所在的文件夹路径， 默认ais_bench/benchmark/configs|--config-dir /xxx/xxx|
-|--max-num-workers|并行运行的worker的最大个数，默认1|--max-num-workers 1|
-|--max-workers-per-gpu|预留参数，暂不支持使用。<br> 评测需要用到的NPU或GPU数量，默认1。|--max-workers-per-gpu 1|
-|--dump-eval-details|是否dump出评测过程细节的开关，配置该参数表示开启，未配置表示关闭，默认未配置|--dump-eval-details|
-|--dump-extract-rate|是否dump出评测速度的开关，配置该参数表示开启，未配置表示关闭，默认未配置|--dump-extract-rate|
-|--num-prompts|指定数据集测评条数，需传入正整数，默认情况下对全量数据集进行测评，仅支持服务化性能测评场景|--num-prompts|
-|--help 或 -h|查看当前支持的命令行参数选项|ais_bench -h|
-
-自定义数据集命令行请参考[自定义数据集](#自定义数据集)章节
-
-## 运行模式说明
-### all 模式【精度测评】
-
-all模式下评测工具会完整执行一次精度评测流程：
-```mermaid
-graph LR;
-A[基于给定数据集执行推理] --> B((推理结果));
-B --> C[基于推理结果测评]
-C --> D((精度数据))
-D --> E[基于精度数据汇总呈现]
-E --> F((呈现结果))
-```
-
-命令示例：
-```shell
-ais_bench --models vllm_api_general --datasets gsm8k_gen --mode all
-```
-
-生成结构目录结构：
+修改好配置文件后，执行如下命令启动精度评测：
 ```bash
-outputs/default/
-├── 20200220_120000
-├── 20230220_183030     # 每个实验一个文件夹
-│   ├── configs         # 用于记录的已转储的配置文件。如果在同一个实验文件夹中重新运行了不同的实验，可能会保留多个配置
-│   ├── logs            # 推理和评估阶段的日志文件
-│   │   ├── eval
-│   │   └── infer
-│   ├── predictions   # 每个任务的推理结果
-│   ├── results       # 每个任务的评估结果
-│   └── summary       # 单个实验的汇总评估结果
-├── ...
+ais_bench --models vllm_api_general_chat --datasets demo_gsm8k_gen_4_shot_cot_chat_prompt
 ```
 
-### infer模式【精度测评】
-
-infer模式下评测工具仅会跑出数据集的推理结果：
-```mermaid
-graph LR;
-A[基于给定数据集执行推理] --> B((推理结果));
-```
-命令示例：
-```shell
-ais_bench --models vllm_api_general --datasets gsm8k_gen --mode infer
-```
-
-生成结构目录结构：
+#### 输出结果
 ```bash
-outputs/default/
-├── 20200220_120000
-├── 20230220_183030     # 每个实验一个文件夹
-│   ├── configs         # 用于记录的已转储的配置文件。如果在同一个实验文件夹中重新运行了不同的实验，可能会保留多个配置
-│   ├── logs            # 推理和评估阶段的日志文件
-│   │   ├── eval
-│   │   └── infer
-│   ├── predictions   # 每个任务的推理结果
-├── ...
+dataset                 version  metric   mode  vllm_api_general_chat
+----------------------- -------- -------- ----- ----------------------
+demo_gsm8k              401e4c   accuracy gen                   62.50
 ```
 
-### eval模式【精度测评】
-eval模式下评测工具会基于已有的推理结果跑一遍评测流程和结果呈现的流程，需要结合--reuse命令使用：
-```mermaid
-graph LR;
-B((推理结果)) --> C[基于推理结果测评]
-C --> D((精度数据))
-D --> E[基于精度数据汇总呈现]
-E --> F((呈现结果))
-```
+#### 预设配置文件
+CLI 所使用的模型/数据集配置文件路径如下（任务中引用时无需 `.py` 后缀）：
+- 模型配置文件：[models](ais_bench/benchmark/configs/models)
+- 数据集配置文件：[datasets](ais_bench/benchmark/configs/datasets)
 
-命令示例：
-```shell
-ais_bench --models vllm_api_general --datasets gsm8k_gen --mode eval --reuse
-```
-
-生成结构目录结构：
+### Python配置文件指定模型和数据集
+#### 使用说明
 ```bash
-outputs/default/
-├── 20200220_120000
-├── 20230220_183030     # 每个实验一个文件夹
-│   ├── configs         # 用于记录的已转储的配置文件。如果在同一个实验文件夹中重新运行了不同的实验，可能会保留多个配置
-│   ├── logs            # 推理和评估阶段的日志文件
-│   │   ├── eval
-│   │   └── infer
-│   ├── predictions   # 每个任务的推理结果
-│   ├── results       # 每个任务的评估结果 (eval新增)
-├── ...
-```
+ais_bench ais_bench/configs/{模型类型}_examples/{任务配置文件名}
+# 示例：
+ais_bench ais_bench/configs/api_examples/infer_vllm_api_general.py
+  ```
+#### 测试样例
+以下示例展示如何同时评测两个服务接口（[`v1/chat/completions`](ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py) 与 [`v1/completions`](ais_bench/benchmark/configs/models/vllm_api/vllm_api_general.py)）在 [GSM8K](ais_bench/benchmark/configs/datasets/gsm8k/README.md) 与 [MATH数据集](ais_bench/benchmark/configs/datasets/math/README.md)上的表现。参考示例：[demo_infer_vllm_api.py](ais_bench/configs/api_examples/demo_infer_vllm_api.py)：
 
-### viz模式【精度测评】
-viz模式下评测工具会基于已有的精度数据跑一遍结果呈现的流程，需要结合--reuse命令使用：
-```mermaid
-graph LR;
-D((精度数据)) --> E[基于精度数据汇总呈现]
-E --> F((呈现结果))
-```
+```python
+from mmengine.config import read_base
+from ais_bench.benchmark.partitioners import NaivePartitioner
+from ais_bench.benchmark.runners.local_api import LocalAPIRunner
+from ais_bench.benchmark.tasks import OpenICLInferTask
+from ais_bench.benchmark.models import VLLMCustomAPIChat
 
-命令示例：
-```shell
-ais_bench --models vllm_api_general --datasets gsm8k_gen --mode viz --reuse
-```
+with read_base():
+    from ais_bench.benchmark.configs.summarizers.example import summarizer
+    from ais_bench.benchmark.configs.datasets.gsm8k.gsm8k_gen_0_shot_cot_str import gsm8k_datasets as gsm8k_0_shot_cot_str
+    from ais_bench.benchmark.configs.datasets.math.math500_gen_0_shot_cot_chat_prompt import math_datasets as math500_gen_0_shot_cot_chat
+    from ais_bench.benchmark.configs.models.vllm_api.vllm_api_general import models as vllm_api_general
 
-生成结构目录结构：
+# 只取部分样本进行 demo 测试
+gsm8k_0_shot_cot_str[0]['abbr'] = 'demo_' + gsm8k_0_shot_cot_str[0]['abbr']
+gsm8k_0_shot_cot_str[0]['reader_cfg']['test_range'] = '[0:8]'
+
+math500_gen_0_shot_cot_chat[0]['abbr'] = 'demo_' + math500_gen_0_shot_cot_chat[0]['abbr']
+math500_gen_0_shot_cot_chat[0]['reader_cfg']['test_range'] = '[0:8]'
+
+datasets = gsm8k_0_shot_cot_str + math500_gen_0_shot_cot_chat # 指定数据集列表，可通过累加添加不同的数据集配置
+models = [      # 指定模型配置列表
+    dict(
+        attr="service",
+        type=VLLMCustomAPIChat,
+        abbr='demo-vllm-api-general-chat',
+        path="",
+        model="",
+        request_rate = 0,
+        retry = 2,
+        host_ip = "localhost",  # 指定推理服务的IP
+        host_port = 8080,       # 指定推理服务的端口
+        max_out_len = 512,
+        batch_size=1,
+        generation_kwargs = dict(
+            temperature = 0.5,
+            top_k = 10,
+            top_p = 0.95,
+            seed = None,
+            repetition_penalty = 1.03,
+        )
+    )
+]
+
+models += vllm_api_general # 可组合不同的API模型
+
+work_dir = 'outputs/demo_api-vllm-general-chat/'
+```
+修改好配置文件后，执行如下命令启动精度评测：
+```
+ais_bench ais_bench/configs/api_examples/demo_infer_vllm_api_general_chat.py
+```
+#### 输出结果
 ```bash
-outputs/default/
-├── 20200220_120000
-├── 20230220_183030     # 每个实验一个文件夹
-│   ├── configs         # 用于记录的已转储的配置文件。如果在同一个实验文件夹中重新运行了不同的实验，可能会保留多个配置
-│   ├── logs            # 推理和评估阶段的日志文件
-│   │   ├── eval
-│   │   └── infer
-│   ├── predictions   # 每个任务的推理结果
-│   ├── results       # 每个任务的评估结果
-│   └── summary       # 单个实验的汇总评估结果 (viz新增)
-├── ...
+dataset                 version  metric   mode  demo-vllm-api-general-chat demo-vllm-api-general
+----------------------- -------- -------- ----- -------------------------- ---------------------
+demo_gsm8k              401e4c   accuracy gen                     62.50                62.50
+demo_math_prm800k_500   c4b6f0   accuracy gen                     50.00                62.50
 ```
 
-### perf模式【性能测评】
-
-perf模式下评测工具会完整执行一次性能评测流程：
-```mermaid
-graph LR;
-A[基于给定数据集执行推理] --> B((打点数据));
-B --> C[基于性能打点结果计算]
-C --> D((性能数据))
-D --> E[基于性能数据汇总呈现]
-E --> F((呈现结果))
+#### 预设配置文件
+你可以在[api_examples](./ais_bench/configs) 文件夹下找到更多的Python脚本示例，详情参考:[Python配置样例](./ais_bench/configs/config_examples.md)。
+### 推理过程查看
+评测过程中，日志默认保存在：
+```swift
+{work_dir}/{time_label}/logs/infer/{abbr_name}/{dataset}.out
 ```
-
-命令示例：
+AISBench Benchmark的执行日志默认直接保存在日志文件中，启动推理后可以在{work_dir}/{time_label}/logs/infer/{abbr_name}/gsm8k.out 中查看推理结果，例如执行
+查看方式示例：
 ```shell
-ais_bench --models mindie_stream_api_general --datasets synthetic --mode perf
-```
+# CLI 示例
+tail -f outputs/default/20250126_165049/logs/infer/vllm-api-general/gsm8k.out
 
-生成结构目录结构：
+# Python 脚本示例
+tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm8k.out
+```
+其中`{work_dir}/{time_label}/`会在工具的打屏中进行提示，示例：
 ```bash
-outputs/default/
-├── 20200220_120000
-├── 20230220_183030     # 每个实验一个文件夹
-│   ├── configs         # 用于记录的已转储的配置文件。如果在同一个实验文件夹中重新运行了不同的实验，可能会保留多个配置
-│   ├── logs            # 推理阶段的日志文件
-│   │   └── performance
-│   └── performance       # 性能测评结果
-│       └── mindie_stream_api  #后端模型，以mindie_stream_api为例
-│           └── synthetic      #数据集，以synthetic数据集为例
-│               ├── synthetic.csv     #单个推理请求性能输出结果
-│               └── synthetic.json    #端到端性能输出结果
-├── ...
+06/08 15:31:14 - AISBench - INFO - Current exp folder: outputs/demo-api-vllm-general-chat/20250608_160222
 ```
+你也可以在命令中添加 `--debug` 参数将日志直接输出到控制台。更多细节请见[CLI全量参数说明](doc/users_guide/cli_args.md)
 
-## 性能测评结果说明
-性能测评结果包括单个推理请求性能输出结果和端到端性能输出结果，参数说明如下：
+## 精度测试
+### 服务化精度测评
+- 目标：评估部署为服务形式的模型在特定数据集上的预测准确率
 
-### 单个推理请求性能输出结果
-部分统计指标解释如下所示：
-+ P75：以DecodeTime为例，所有请求的DecodeTime的75分位。
-+ P90：以DecodeTime为例，所有请求的DecodeTime的90分位。
-+ P99：以DecodeTime为例，所有请求的DecodeTime的99分位。
-+ Latency：单个请求的时延
-+ TTFT（Time To First Token）:首token时延
-+ TPOT（Time Per Output Token）：每个输出token的平均时延，请求粒度，不含首token
-+ ITL（Inter-token Latency）：token间时延，不含首token
-+ InputTokens：输入token长度
-+ OutputTokens：输出token长度
-+ PrefillTokenThroughput：prefill吞吐率
-+ OutputTokenThroughput：output吞吐率
-+ Tokenizer：tokenizer时间
-+ Detokenizer：detokenizer时间
+- 适用场景：模型已部署，需测试其实际服务能力
 
-|Performance Parameters|Average|Max|Min|Median|P75|P90|P99|N|
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-|Latency|平均请求时延|最大请求时延|最小请求时延|请求时延中位数|请求时延75分位值|请求时延90分位值|请求时延99分位值|测试数据量，来源于输入参数|
-|TTFT|首个token平均时延|首个token最大时延|首个token最小时延|首个token中位数时延|首个token75分位时延|首个token90分位时延|首个token99分位时延|测试数据量，来源于输入参数|
-|TPOT|Decode阶段平均时延|最大Decode阶段时延|最小Decode阶段时延|Decode阶段中位数时延|75分位Decode阶段时延|90分位每条请求Decode阶段平均时延|99分位Decode阶段时延|测试数据量，来源于输入参数|
-|ITL|token间平均时延|token间最大时延|token间最小时延|token间中位数时延|token间75分位时延|token间90分位时延|token间99分位时延|测试数据量，来源于输入参数|
-|InputTokens|输入token平均长度|最大输入token长度|最小输入token长度|输入token中位数长度|75分位输入token长度|90分位输入token长度|99分位输入token长度|测试数据量，来源于输入参数|
-|OutputTokens|输出token平均长度|最大输出token长度|最小输出token长度|输出token中位数长度|75分位输出token长度|90分位输出token长度|99分位输出token长度|测试数据量，来源于输入参数|
-|PrefillTokenThroughput|平均prefill吞吐|最大prefill吞吐|最小prefill吞吐|中位数prefill吞吐|prefill吞吐75分位|prefill吞吐90分位|prefill吞吐99分位|测试数据量，来源于输入参数|
-|OutputTokenThroughput|平均输出吞吐|最大输出吞吐|最小输出吞吐|中位数输出吞吐|输出吞吐75分位|输出吞吐90分位|输出吞吐99分位|测试数据量，来源于输入参数|
-|Tokenizer|tokenizer的平均时间|tokenizer的最大时间|tokenizer的最小时间|tokenizer的中位数时间|75分位tokenizer处理时间|90分位tokenizer处理时间|99分位tokenizer处理时间|测试数据量，来源于输入参数|
-|Detokenizer|detokenizer的平均时间|detokenizer的最大时间|detokenizer的最小时间|detokenizer的中位数时间|75分位detokenizer处理时间|90分位detokenizer处理时间|99分位detokenizer处理时间|测试数据量，来源于输入参数|
+- 支持：
 
+    - 数据集：[30+开源数据集](doc/users_guide/datasets.md#开源数据集) 与 [用户自定义数据集](doc/users_guide/datasets.md#自定义数据集)
 
-### 端到端性能输出结果
-|参数|说明|
-| ---- | ---- |
-|Benchmark Duration|测试总耗时|
-|Total Requests|测试数据量|
-|Failed Requests|失败请求数据量（包含空和未返回数据的响应）|
-|Success Requests|返回请求总数据量（包含非空和空）|
-|Concurrency|实际测试并发数|
-|Max Concurrency|最大测试并发数|
-|Request Throughput|请求吞吐率|
-|Total Input Tokens|输入总token数|
-|Prefill Token Throughput|prefill吞吐率|
-|Total generated tokens|输出总token数|
-|Input Token Throughput|输入吞吐率|
-|Output Token Throughput|输出吞吐率|
-|Total Token Throughput|总吞吐率|
+    - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
 
-## 任务支持范围
-本节介绍当前ais_bench评测工具支持的评测任务的预设配置，通过ais_bench命令行指定任务名称，即可执行相应的评测任务。
-命令示例如下：
-```shell
-ais_bench --models vllm_api_general --datasets gsm8k_gen --summarizer medium
-```
-### --models支持的模型推理后端
-|任务名称|简介|使用前提|支持的prompt格式(字符串格式或多轮对话)|对应源码配置文件路径|
-| --- | --- | --- | --- | --- |
-|vllm_api_general|通过vllm兼容OpenAI的api访问vllm(0.6+版本)的推理服务化，访问服务链接的 v1/completions子服务|基于支持v1/completions子服务的vllm版本，启动vllm推理服务|字符串格式|[vllm_api_general.py](ais_bench/benchmark/configs/models/vllm_api/vllm_api_general.py)|
-|vllm_api_general_chat|通过vllm兼容OpenAI的api访问vllm(0.6+版本)的推理服务化，访问服务链接的 v1/chat/completions子服务|基于支持v1/chat/completions子服务的vllm版本，启动vllm推理服务|字符串格式、对话格式|[vllm_api_general_chat.py](ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py)|
-|vllm_api_old|通过vllm的api访问vllm(0.2.6版本)的推理服务化，访问服务链接的 generate子服务|基于支持generate子服务的vllm版本，启动vllm推理服务|字符串格式|[vllm_api_old.py](ais_bench/benchmark/configs/models/vllm_api/vllm_api_old.py)|
-|mindie_stream_api_general|通过mindie的流式api访问mindie的推理服务化，访问服务链接的 infer子服务|基于支持infer子服务的mindie版本，启动mindie推理服务|字符串格式|[mindie_stream_api_general.py](ais_bench/benchmark/configs/models/mindie_api/mindie_stream_api_general.py)|
+📚 详见文档：[服务化精度测评指南](doc/users_guide/accuracy_benchmark.md#服务化精度测评)
 
-**注意:** 服务化推理测评api默认使用的url为localhost，端口号为8080，实际使用时需要修改为服务化后端配置的url和端口号；当前性能测评仅支持mindie_stream_api_general模型后端。
+### 纯模型精度测评
+- 目标：评估本地加载模型（非服务化）在不同数据集上的准确性
 
-### --datasets支持的数据集
---datasets 支持的数据集如下，每个数据集包含多种数据集任务，数据集的获取方式和支持的数据集任务请参考对应数据集的README。
-|数据集|数据集任务README|
-| ---- | ---- |
-|GSM8K|[ais_bench/benchmark/configs/datasets/gsm8k/README.md](ais_bench/benchmark/configs/datasets/gsm8k/README.md)|
-|MMLU|[ais_bench/benchmark/configs/datasets/mmlu/README.md](ais_bench/benchmark/configs/datasets/mmlu/README.md)|
-|BoolQ|[ais_bench/benchmark/configs/datasets/SuperGLUE_BoolQ/README.md](ais_bench/benchmark/configs/datasets/SuperGLUE_BoolQ/README.md)|
+- 适用场景：离线调试或开发阶段模型精度验证
 
-### --summarizer支持的结果总结任务
-|任务名称|简介|对应源码配置文件路径|
-| --- | --- | --- |
-|medium|通用结果汇总模板，包含多种基本数据集|[medium.py](ais_bench/benchmark/configs/summarizers/medium.py)|
+- 支持：
 
-## 自定义配置文件样例列表
-|文件名|简介|
-| --- | --- |
-|[infer_vllm_api_general.py](ais_bench/configs/api_examples/infer_vllm_api_general.py)|基于gsm8k数据集使用vllm兼容OpenAI的api访问v1/completion子服务评测，自定义了数据集路径|
-|[infer_mindie_stream_api_general.py](ais_bench/configs/api_examples/infer_mindie_stream_api_general.py)|基于gsm8k数据集使用mindie原生流式api评测，自定义了数据集路径|
-|[infer_vllm_api_general_chat.py](ais_bench/configs/api_examples/infer_vllm_api_general_chat.py)|基于gsm8k数据集使用vllm兼容OpenAI的api访问v1/chat/completion子服务评测，自定义了数据集路径|
-|[infer_vllm_api_old.py](ais_bench/configs/api_examples/infer_vllm_api_old.py)|基于gsm8k数据集使使用vllm 0.2.6版本格式的api访问generate子评测，自定义了数据集路径|
+    - 数据集：同上
 
-## 其他特性
-### 自定义数据集
-参考文档[自定义数据集使用说明](doc/自定义数据集使用说明.md)
+    - 模型后端：[本地模型后端](doc/users_guide/models.md#本地模型后端)
+
+📚 详见文档：[纯模型精度测评指南](doc/users_guide/accuracy_benchmark.md#纯模型精度测评)
+
+## 性能测试
+### 服务化性能测评
+- 目标：在真实部署环境中评估服务模型的运行效率（吞吐、延迟）
+
+- 要求：模型接口需支持流式请求
+
+- 支持：
+
+    - 数据集：[全量数据集](doc/users_guide/datasets.md#支持数据集类型)
+
+    - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
+
+📚 详见文档：[服务化性能测评指南](doc/users_guide/accuracy_benchmark.md)。
+
+### 服务化性能压测
+- 目标：在最大并发场景下评估服务模型的运行效率（吞吐、延迟）
+
+- 要求：
+
+    - 支持流式输出接口
+
+    - 明确设置并发参数
+
+- 支持：
+
+    - 数据集：[全量数据集](doc/users_guide/datasets.md#支持数据集类型)
+
+    - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
+
+📚 详见文档：[服务化性能压力测试指南](doc/users_guide/pressure_performance_benchmark.md)
