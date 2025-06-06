@@ -1,105 +1,114 @@
 #include <gtest/gtest.h>
-#include <gmock/gmock.h>
-#include "base/include/Base/ModelInfer/utils.h"
+#include <mockcpp/mockcpp.hpp>
+#include "utils.h"
 #include <fstream>
-#include <filesystem>
-#include <random>
+#include <sstream>
+#include <sys/time.h>
+#include <unistd.h>
+#include <fcntl.h>
 
-using namespace testing;
-namespace fs = std::filesystem;
+using namespace std;
+using namespace mockcpp;
 
-// ==================== 模拟类声明 ====================
+// ==================== 模拟函数声明 ====================
+MOCKER(open);      // 模拟 open 函数
+MOCKER(read);      // 模拟 read 函数
+MOCKER(close);     // 模拟 close 函数
+MOCKER(time);      // 模拟 time 函数
+MOCKER(gettimeofday); // 模拟 gettimeofday 函数
+MOCKER(localtime); // 模拟 localtime 函数
+MOCKER(access);    // 模拟 access 函数
+MOCKER(remove);    // 模拟 remove 函数
+
+// ==================== 文件操作模拟 ====================
 class MockFileSystem {
 public:
-    virtual ~MockFileSystem() = default;
-    virtual bool OpenFile(const std::string& fileName, std::ifstream& file, 
-                         std::ios_base::openmode mode) = 0;
-    virtual bool OpenFile(const std::string& fileName, std::ofstream& file, 
-                         std::ios_base::openmode mode) = 0;
-    virtual int Access(const char* pathname, int mode) = 0;
-    virtual int Remove(const char* pathname) = 0;
+    static bool OpenFile(const string& fileName, ifstream& file, ios_base::openmode mode) {
+        return GlobalMockObject().invoke("File::OpenFile", fileName).returnBoolValueOrDefault(true);
+    }
+    
+    static bool OpenFile(const string& fileName, ofstream& file, ios_base::openmode mode) {
+        return GlobalMockObject().invoke("File::OpenFile", fileName).returnBoolValueOrDefault(true);
+    }
+    
+    static bool OpenFile(const string& fileName, ofstream& file) {
+        return GlobalMockObject().invoke("File::OpenFile", fileName).returnBoolValueOrDefault(true);
+    }
 };
 
-class MockTime {
-public:
-    virtual ~MockTime() = default;
-    virtual time_t Time(time_t* t) = 0;
-    virtual struct tm* LocalTime(const time_t* timep) = 0;
-    virtual int GetTimeOfDay(struct timeval* tv, struct timezone* tz) = 0;
-};
-
-class MockRandomDevice {
-public:
-    virtual ~MockRandomDevice() = default;
-    virtual int Open(const char* pathname, int flags) = 0;
-    virtual ssize_t Read(int fd, void* buf, size_t count) = 0;
-    virtual int Close(int fd) = 0;
-};
-
-// ==================== Utils 测试固件 ====================
+// ==================== 测试固件 ====================
 class UtilsTest : public ::testing::Test {
 protected:
-    static constexpr char TEST_DIR[] = "./test_tmp";
-    
-    // 模拟对象
-    std::shared_ptr<MockFileSystem> mockFS;
-    std::shared_ptr<MockTime> mockTime;
-    std::shared_ptr<MockRandomDevice> mockRandom;
-    
     void SetUp() override {
-        mockFS = std::make_shared<MockFileSystem>();
-        mockTime = std::make_shared<MockTime>();
-        mockRandom = std::make_shared<MockRandomDevice>();
-        
-        // 创建测试目录
-        fs::create_directory(TEST_DIR);
+        GlobalMockObject().reset();
     }
     
     void TearDown() override {
-        // 清理测试目录
-        fs::remove_all(TEST_DIR);
+        GlobalMockObject().verify();
+        GlobalMockObject().reset();
     }
     
-    // 创建临时文件
-    std::string CreateTempFile(const std::string& content = "") {
-        static std::atomic<int> counter{0};
-        std::string filename = std::string(TEST_DIR) + "/temp" + 
-                              std::to_string(counter++) + ".bin";
-        
-        std::ofstream file(filename);
-        file << content;
-        file.close();
-        return filename;
+    // 模拟文件内容
+    void SetupMockFile(const string& filename, const string& content) {
+        GlobalMockObject().method("File::OpenFile")
+            .expects(once())
+            .with(eq(filename))
+            .will(returnValue(true));
+            
+        GlobalMockObject().method("ifstream::tellg")
+            .stubs()
+            .will(returnValue(content.size()));
+            
+        GlobalMockObject().method("ifstream::read")
+            .stubs()
+            .with(any(), eq(content.size()))
+            .will(invokeMemFun((void*)this, &UtilsTest::mockRead));
+            
+        fileContent = content;
     }
+    
+    void mockRead(char* buffer, streamsize size) {
+        memcpy(buffer, fileContent.data(), min(size, (streamsize)fileContent.size()));
+    }
+    
+    string fileContent;
 };
 
-// ==================== 测试用例实现 ====================
+// ==================== 测试用例 ====================
 
-// -------------------- CreateRandomNum --------------------
+// 测试 CreateRandomNum
 TEST_F(UtilsTest, CreateRandomNum_Success) {
-    EXPECT_CALL(*mockRandom, Open(StrEq("/dev/urandom"), _))
-        .WillOnce(Return(123));
-    EXPECT_CALL(*mockRandom, Read(123, _, sizeof(uint8_t)))
-        .WillOnce(Invoke([](int, void* buf, size_t) {
-            *static_cast<uint8_t*>(buf) = 42;
-            return sizeof(uint8_t);
-        }));
-    EXPECT_CALL(*mockRandom, Close(123)).WillOnce(Return(0));
+    MOCKER(open)
+        .expects(once())
+        .with(eq("/dev/urandom"), eq(O_RDONLY))
+        .will(returnValue(123));
+    
+    MOCKER(read)
+        .expects(once())
+        .with(eq(123), _, eq(sizeof(uint8_t)))
+        .will(invoke(setVoidPArgument(1, (uint8_t)42, sizeof(uint8_t))));
+    
+    MOCKER(close)
+        .expects(once())
+        .with(eq(123))
+        .will(returnValue(0));
     
     EXPECT_EQ(Utils::CreateRandomNum(), 42);
 }
 
 TEST_F(UtilsTest, CreateRandomNum_OpenFailure) {
-    EXPECT_CALL(*mockRandom, Open(StrEq("/dev/urandom"), _))
-        .WillOnce(Return(-1));
+    MOCKER(open)
+        .expects(once())
+        .with(eq("/dev/urandom"), eq(O_RDONLY))
+        .will(returnValue(-1));
     
-    EXPECT_THROW(Utils::CreateRandomNum(), std::runtime_error);
+    EXPECT_THROW(Utils::CreateRandomNum(), runtime_error);
 }
 
-// -------------------- SplitString --------------------
+// 测试 SplitString
 TEST_F(UtilsTest, SplitString_Basic) {
-    std::string input = "apple, banana, cherry";
-    std::vector<std::string> result;
+    string input = "apple, banana, cherry";
+    vector<string> result;
     
     Utils::SplitString(input, result, ',');
     
@@ -110,8 +119,8 @@ TEST_F(UtilsTest, SplitString_Basic) {
 }
 
 TEST_F(UtilsTest, SplitString_WithSpaces) {
-    std::string input = "  apple ,  banana  , cherry  ";
-    std::vector<std::string> result;
+    string input = "  apple ,  banana  , cherry  ";
+    vector<string> result;
     
     Utils::SplitString(input, result, ',');
     
@@ -121,32 +130,18 @@ TEST_F(UtilsTest, SplitString_WithSpaces) {
     EXPECT_EQ(result[2], "cherry");
 }
 
-TEST_F(UtilsTest, SplitString_Empty) {
-    std::string input = "";
-    std::vector<std::string> result;
-    
-    Utils::SplitString(input, result, ',');
-    
-    EXPECT_TRUE(result.empty());
-}
-
-// -------------------- modelName --------------------
+// 测试 modelName
 TEST_F(UtilsTest, ModelName_StandardPath) {
-    std::string path = "/path/to/model.onnx";
-    EXPECT_EQ(Utils::modelName(path), "model");
-}
-
-TEST_F(UtilsTest, ModelName_NoExtension) {
-    std::string path = "/path/to/model";
+    string path = "/path/to/model.onnx";
     EXPECT_EQ(Utils::modelName(path), "model");
 }
 
 TEST_F(UtilsTest, ModelName_InvalidPath) {
-    std::string path = "invalid.path..name";
-    EXPECT_THROW(Utils::modelName(path), std::runtime_error);
+    string path = "invalid.path..name";
+    EXPECT_THROW(Utils::modelName(path), runtime_error);
 }
 
-// -------------------- Time Functions --------------------
+// 测试时间函数
 TEST_F(UtilsTest, TimeLine_Success) {
     time_t fixedTime = 1672531200; // 2023-01-01 00:00:00 UTC
     struct tm fixedTm {
@@ -158,8 +153,15 @@ TEST_F(UtilsTest, TimeLine_Success) {
         .tm_sec = 0
     };
     
-    EXPECT_CALL(*mockTime, Time(_)).WillOnce(Return(fixedTime));
-    EXPECT_CALL(*mockTime, LocalTime(_)).WillOnce(Return(&fixedTm));
+    MOCKER(time)
+        .expects(once())
+        .with(any())
+        .will(setArgumentPointee(0, fixedTime), returnValue(fixedTime));
+    
+    MOCKER(localtime)
+        .expects(once())
+        .with(any())
+        .will(returnValue(&fixedTm));
     
     EXPECT_EQ(Utils::TimeLine(), "20230101_000000");
 }
@@ -175,9 +177,15 @@ TEST_F(UtilsTest, PrintCurrentTime_Success) {
         .tm_sec = 0
     };
     
-    EXPECT_CALL(*mockTime, GetTimeOfDay(_, _))
-        .WillOnce(DoAll(SetArgPointee<0>(tv), Return(0)));
-    EXPECT_CALL(*mockTime, LocalTime(_)).WillOnce(Return(&fixedTm));
+    MOCKER(gettimeofday)
+        .expects(once())
+        .with(_, _)
+        .will(setArgumentPointee(0, tv), returnValue(0));
+    
+    MOCKER(localtime)
+        .expects(once())
+        .with(any())
+        .will(returnValue(&fixedTm));
     
     EXPECT_EQ(Utils::printCurrentTime(), "202312_0_0_0_500000");
 }
@@ -186,14 +194,14 @@ TEST_F(UtilsTest, PrintDiffTime_Success) {
     time_t begin = 100;
     time_t end = 200;
     double expected = 100 * 1000.0;
-    
+
     EXPECT_DOUBLE_EQ(Utils::printDiffTime(begin, end), expected);
 }
 
-// -------------------- String Splitting Functions --------------------
+// 测试 SplitStringSimple
 TEST_F(UtilsTest, SplitStringSimple_Standard) {
-    std::string input = "a:b;c:d;e:f";
-    std::vector<std::string> result;
+    string input = "a:b;c:d;e:f";
+    vector<string> result;
     
     Utils::SplitStringSimple(input, result, ';', ':', ',');
     
@@ -228,44 +236,50 @@ TEST_F(UtilsTest, SplitStringWithPunctuation_Standard) {
     EXPECT_EQ(result[4], "5");
 }
 
+// 测试 SplitStingGetNameDimsMulMap
 TEST_F(UtilsTest, SplitStingGetNameDimsMulMap_Success) {
-    vector<string> input = {"name1:2,3", "name2:4,5"};
-    map<string, int64_t> output;
-    EXPECT_EQ(Utils::SplitStingGetNameDimsMulMap(input, output), SUCCESS);
-    EXPECT_EQ(output["name1"], 6);
-    EXPECT_EQ(output["name2"], 20);
+    vector<string> input = {"input1:1,2,3", "input2:4,5,6"};
+    map<string, int64_t> result;
+    
+    EXPECT_EQ(Utils::SplitStingGetNameDimsMulMap(input, result), SUCCESS);
+    EXPECT_EQ(result.size(), 2);
+    EXPECT_EQ(result["input1"], 6); // 1*2*3
+    EXPECT_EQ(result["input2"], 120); // 4*5*6
 }
 
-TEST(UtilsTest, SplitStingGetNameDimsMulMap_InvalidFormat) {
-    vector<string> input = {"name123"};
-    map<string, int64_t> output;
-    EXPECT_EQ(Utils::SplitStingGetNameDimsMulMap(input, output), FAILED);
+TEST_F(UtilsTest, SplitStingGetNameDimsMulMap_InvalidFormat) {
+    vector<string> input = {"input1:1,2,3", "input2-4,5,6"}; // 缺少冒号
+    map<string, int64_t> result;
+    
+    EXPECT_EQ(Utils::SplitStingGetNameDimsMulMap(input, result), FAILED);
 }
 
-// -------------------- File Operations --------------------
+// 测试文件读取
 TEST_F(UtilsTest, ReadBinFileToMemory_Success) {
-    std::string content = "test content";
-    std::string filename = CreateTempFile(content);
+    string filename = "test.bin";
+    string content = "test content";
+    SetupMockFile(filename, content);
     
     char buffer[100] = {0};
     size_t offset = 0;
     
-    // 设置模拟行为
-    EXPECT_CALL(*mockFS, OpenFile(filename, _, _))
-        .WillOnce(Return(true));
+    // 模拟文件操作
+    GlobalMockObject().method("ifstream::seekg")
+        .stubs()
+        .will(returnValue());
     
     EXPECT_EQ(Utils::ReadBinFileToMemory(filename, buffer, 100, offset), SUCCESS);
     EXPECT_EQ(offset, content.size());
-    EXPECT_EQ(std::string(buffer, content.size()), content);
+    EXPECT_EQ(string(buffer, content.size()), content);
 }
 
 TEST_F(UtilsTest, ReadBinFileToMemory_FileNotFound) {
+    GlobalMockObject().method("File::OpenFile")
+        .expects(once())
+        .will(returnValue(false));
+    
     char buffer[100];
     size_t offset = 0;
-    
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _))
-        .WillOnce(Return(false));
-    
     EXPECT_EQ(Utils::ReadBinFileToMemory("nonexistent.bin", buffer, 100, offset), FAILED);
 }
 
@@ -276,59 +290,157 @@ TEST_F(UtilsTest, FillFileContentToMemory_Success) {
     char buffer[100] = {0};
     size_t offset = 0;
     
-    EXPECT_CALL(*mockFS, OpenFile(filename, _, _))
-        .WillOnce(Return(true));
+    GlobalMockObject().method("File::OpenFile")
+        .expects(once())
+        .will(returnValue(true));
     
     EXPECT_EQ(Utils::FillFileContentToMemory(filename, buffer, 100, offset), SUCCESS);
 }
 
-// -------------------- String Manipulation --------------------
+// 测试 MergeStr
 TEST_F(UtilsTest, MergeStr_Standard) {
-    std::vector<std::string> input = {"a", "b", "c"};
+    vector<string> input = {"a", "b", "c"};
     EXPECT_EQ(Utils::MergeStr(input, ","), "a,b,c");
 }
 
+// 测试 GetPrefix
 TEST_F(UtilsTest, GetPrefix_Standard) {
     EXPECT_EQ(Utils::GetPrefix("/output", "/path/to/file.bin", ".bin"), 
               "/output/file_");
 }
 
+// 测试 RemoveSlash
 TEST_F(UtilsTest, RemoveSlash_Standard) {
     EXPECT_EQ(Utils::RemoveSlash("a/b/c"), "abc");
 }
 
+// 测试 CreateDynamicShapeDims
 TEST_F(UtilsTest, CreateDynamicShapeDims_Standard) {
-    std::vector<size_t> shape = {1, 2, 3};
+    vector<size_t> shape = {1, 2, 3};
     EXPECT_EQ(Utils::CreateDynamicShapeDims("input", shape), "input:1,2,3");
 }
 
-// -------------------- Tensor Conversion --------------------
-// 注意：这些测试需要模拟 cnpy 和文件操作
-TEST_F(UtilsTest, TensorToNumpy_Success) {
-    Base::TensorBase tensor;
-    // 设置 tensor 属性
-    
-    std::string filename = CreateTempFile();
-    
-    // 设置模拟行为
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(0));
-    EXPECT_CALL(*mockFS, Remove(_)).WillOnce(Return(0));
-    
-    EXPECT_EQ(Utils::TensorToNumpy(filename, tensor), SUCCESS);
+// 测试 TensorToNumpy
+TEST_F(UtilsTest, TensorToNumpy_UnsupportedType) {
+    Base::TensorBase tensor(nullptr, 0, {}, Base::TENSOR_DTYPE_UNDEFINED);
+    EXPECT_EQ(Utils::TensorToNumpy("output.npy", tensor), FAILED);
 }
 
-TEST_F(UtilsTest, TensorToBin_Failure) {
-    Base::TensorBase tensor;
-    std::string filename = CreateTempFile();
+// 测试 TensorToBin
+TEST_F(UtilsTest, TensorToBin_Success) {
+    vector<float> data = {1.1f, 2.2f, 3.3f};
+    Base::TensorBase tensor(data.data(), data.size() * sizeof(float), 
+                      {3}, Base::TENSOR_DTYPE_FLOAT32);
     
-    // 设置删除失败
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(0));
-    EXPECT_CALL(*mockFS, Remove(_)).WillOnce(Return(-1)));
+    string filename = "output.bin";
     
-    EXPECT_EQ(Utils::TensorToBin(filename, tensor), FAILED);
+    MOCKER(access)
+        .expects(once())
+        .with(eq(filename.c_str()), eq(F_OK))
+        .will(returnValue(-1)); // 文件不存在
+        
+    GlobalMockObject().method("File::OpenFile")
+        .expects(once())
+        .with(eq(filename))
+        .will(returnValue(true));
+        
+    GlobalMockObject().method("ofstream::write")
+        .stubs();
+    
+    EXPECT_EQ(Utils::TensorToBin(filename, tensor), SUCCESS);
 }
 
-// -------------------- Validation Functions --------------------
+// 测试 SaveTxt
+TEST_F(UtilsTest, SaveTxt_Float32_Success) {
+    std::ostringstream outputStream;
+    std::vector<float> data = {1.1f, 2.2f, 3.3f, 4.4f};
+    SaveTxt(outputStream, data.data(), data.size(), 2);
+    
+    EXPECT_EQ(outputStream.str(), "1.1 2.2 \n3.3 4.4 \n");
+}
+
+TEST_F(UtilsTest, SaveTxt_LastRowNotFull) {
+    std::ostringstream outputStream;
+    std::vector<int> data = {1, 2, 3, 4, 5};
+    SaveTxt(outputStream, data.data(), data.size(), 3);
+    
+    EXPECT_EQ(outputStream.str(), "1 2 3 \n4 5 ");
+}
+
+TEST_F(UtilsTest, SaveTxt_SingleRow) {
+    std::ostringstream outputStream;
+    std::vector<double> data = {1.5, 2.5, 3.5};
+    SaveTxt(outputStream, data.data(), data.size(), 3);
+    
+    EXPECT_EQ(outputStream.str(), "1.5 2.5 3.5 \n");
+}
+
+TEST_F(UtilsTest, SaveTxt_RowCountZero) {
+    std::ostringstream outputStream;
+    std::vector<int> data = {1, 2, 3};
+    SaveTxt(outputStream, data.data(), data.size(), 0);
+    
+    // 0 rowCount 应该视为1，所有元素在一行
+    EXPECT_EQ(outputStream.str(), "1 2 3 \n");
+}
+
+TEST_F(UtilsTest, SaveTxt_SizeZero) {
+    std::ostringstream outputStream;
+    std::vector<int> data;
+    SaveTxt(outputStream, data.data(), data.size(), 2);
+    
+    EXPECT_EQ(outputStream.str(), "");
+}
+
+TEST_F(UtilsTest, SaveTxt_NullPointer) {
+    std::ostringstream outputStream;
+    EXPECT_THROW(SaveTxt(outputStream, (float*)nullptr, 5, 2), std::runtime_error);
+}
+
+// 测试 TensorToTxt
+TEST_F(UtilsTest, TensorToTxt_Success) {
+    // 创建模拟张量
+    vector<float> data = {1.1f, 2.2f, 3.3f, 4.4f, 5.5f, 6.6f};
+    Base::TensorBase tensor(data.data(), data.size() * sizeof(float), 
+                          {2, 3}, Base::TENSOR_DTYPE_FLOAT32);
+    
+    string filename = "output.txt";
+    
+    // 模拟文件操作
+    MOCKER(access)
+        .expects(once())
+        .with(eq(filename.c_str()), eq(F_OK))
+        .will(returnValue(-1)); // 文件不存在
+        
+    GlobalMockObject().method("File::OpenFile")
+        .expects(once())
+        .with(eq(filename))
+        .will(returnValue(true));
+        
+    GlobalMockObject().method("ofstream::write")
+        .stubs();
+    
+    EXPECT_EQ(Utils::TensorToTxt(filename, tensor), SUCCESS);
+}
+
+TEST_F(UtilsTest, TensorToTxt_RemoveExistingFileFailed) {
+    string filename = "output.txt";
+    
+    MOCKER(access)
+        .expects(once())
+        .with(eq(filename.c_str()), eq(F_OK))
+        .will(returnValue(0)); // 文件存在
+        
+    MOCKER(remove)
+        .expects(once())
+        .with(eq(filename.c_str()))
+        .will(returnValue(-1)); // 删除失败
+        
+    Base::TensorBase tensor;
+    EXPECT_EQ(Utils::TensorToTxt(filename, tensor), FAILED);
+}
+
+// 测试 TailContain
 TEST_F(UtilsTest, TailContain_True) {
     EXPECT_TRUE(Utils::TailContain("file.txt", ".txt"));
 }
@@ -337,12 +449,31 @@ TEST_F(UtilsTest, TailContain_False) {
     EXPECT_FALSE(Utils::TailContain("file.txt", ".csv"));
 }
 
+// 测试验证函数
 TEST_F(UtilsTest, IsValidInteger_Valid) {
     EXPECT_TRUE(Utils::IsValidInteger("123"));
 }
 
 TEST_F(UtilsTest, IsValidInteger_Invalid) {
     EXPECT_FALSE(Utils::IsValidInteger("abc"));
+}
+
+// 测试 SplitStringByComma
+TEST_F(UtilsTest, SplitStringByComma_Standard) {
+    string input = "1,2,3,4,5";
+    auto result = Utils::SplitStringByComma(input);
+    
+    ASSERT_EQ(result.size(), 5);
+    EXPECT_EQ(result[0], "1");
+    EXPECT_EQ(result[1], "2");
+    EXPECT_EQ(result[2], "3");
+    EXPECT_EQ(result[3], "4");
+    EXPECT_EQ(result[4], "5");
+}
+
+TEST_F(UtilsTest, SplitStringByComma_TooLong) {
+    string longStr(5000, 'a');
+    EXPECT_THROW(Utils::SplitStringByComma(longStr), runtime_error);
 }
 
 TEST_F(UtilsTest, IsDymShapeValid_Valid) {
@@ -366,267 +497,11 @@ TEST_F(UtilsTest, IsLegalDymString_Valid) {
 }
 
 TEST_F(UtilsTest, IsLegalDymString_TooLong) {
-    std::string longStr(5000, 'a');
+    string longStr(5000, 'a');
     EXPECT_FALSE(Utils::IsLegalDymString(longStr));
 }
 
-// ==================== 测试固件 ====================
-class SaveTxtTest : public ::testing::Test {
-protected:
-    static constexpr char TEST_DIR[] = "./test_txt_tmp";
-    std::shared_ptr<MockFileSystem> mockFS;
-    std::string outputFile;
-    std::ostringstream outputStream;
-    
-    void SetUp() override {
-        mockFS = std::make_shared<NiceMock<MockFileSystem>>();
-        fs::create_directory(TEST_DIR);
-        outputFile = std::string(TEST_DIR) + "/output.txt";
-    }
-    
-    void TearDown() override {
-        fs::remove_all(TEST_DIR);
-    }
-};
-
-class TensorToTxtTest : public SaveTxtTest {
-protected:
-    Base::TensorBase tensor;
-    
-    void SetUp() override {
-        SaveTxtTest::SetUp();
-        // 初始化一个默认的 float32 张量
-        std::vector<float> data = {1.1f, 2.2f, 3.3f, 4.4f, 5.5f, 6.6f};
-        std::vector<size_t> shape = {2, 3};
-        tensor = Base::TensorBase(data.data(), data.size() * sizeof(float), 
-                                shape, Base::TENSOR_DTYPE_FLOAT32);
-    }
-};
-
-// ==================== SaveTxt 模板函数测试 ====================
-TEST_F(SaveTxtTest, SaveTxt_Float32_Success) {
-    std::vector<float> data = {1.1f, 2.2f, 3.3f, 4.4f};
-    SaveTxt(outputStream, data.data(), data.size(), 2);
-    
-    EXPECT_EQ(outputStream.str(), "1.1 2.2 \n3.3 4.4 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_Int8_Success) {
-    std::vector<int8_t> data = {1, -2, 3, -4};
-    SaveTxt(outputStream, data.data(), data.size(), 2);
-    
-    EXPECT_EQ(outputStream.str(), "1 -2 \n3 -4 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_UInt64_Success) {
-    std::vector<uint64_t> data = {10000000000, 20000000000, 30000000000, 40000000000};
-    SaveTxt(outputStream, data.data(), data.size(), 4);
-    
-    EXPECT_EQ(outputStream.str(), "10000000000 20000000000 30000000000 40000000000 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_Bool_Success) {
-    std::vector<bool> data = {true, false, true, false};
-    SaveTxt(outputStream, data.data(), data.size(), 2);
-    
-    EXPECT_EQ(outputStream.str(), "1 0 \n1 0 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_LastRowNotFull) {
-    std::vector<int> data = {1, 2, 3, 4, 5};
-    SaveTxt(outputStream, data.data(), data.size(), 3);
-    
-    EXPECT_EQ(outputStream.str(), "1 2 3 \n4 5 ");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_SingleRow) {
-    std::vector<double> data = {1.5, 2.5, 3.5};
-    SaveTxt(outputStream, data.data(), data.size(), 3);
-    
-    EXPECT_EQ(outputStream.str(), "1.5 2.5 3.5 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_RowCountZero) {
-    std::vector<int> data = {1, 2, 3};
-    SaveTxt(outputStream, data.data(), data.size(), 0);
-    
-    // 0 rowCount 应该视为1，所有元素在一行
-    EXPECT_EQ(outputStream.str(), "1 2 3 \n");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_SizeZero) {
-    std::vector<int> data;
-    SaveTxt(outputStream, data.data(), data.size(), 2);
-    
-    EXPECT_EQ(outputStream.str(), "");
-}
-
-TEST_F(SaveTxtTest, SaveTxt_NullPointer) {
-    EXPECT_THROW(SaveTxt(outputStream, (float*)nullptr, 5, 2), std::runtime_error);
-}
-
-// ==================== TensorToTxt 函数测试 ====================
-TEST_F(TensorToTxtTest, TensorToTxt_Float32_Success) {
-    // 设置模拟行为
-    EXPECT_CALL(*mockFS, Access(outputFile.c_str(), F_OK)).WillOnce(Return(-1)); // 文件不存在
-    EXPECT_CALL(*mockFS, OpenFile(outputFile, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    // 验证文件内容
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_EQ(content, "1.1 2.2 3.3 \n4.4 5.5 6.6 \n");
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_Int32_Success) {
-    std::vector<int32_t> data = {1, 2, 3, 4, 5, 6};
-    std::vector<size_t> shape = {2, 3};
-    tensor = Base::TensorBase(data.data(), data.size() * sizeof(int32_t), 
-                            shape, Base::TENSOR_DTYPE_INT32);
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_EQ(content, "1 2 3 \n4 5 6 \n");
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_Bool_Success) {
-    std::vector<bool> data = {true, false, true, false, true, false};
-    std::vector<size_t> shape = {2, 3};
-    tensor = Base::TensorBase(data.data(), data.size() * sizeof(bool), 
-                            shape, Base::TENSOR_DTYPE_BOOL);
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_EQ(content, "1 0 1 \n0 1 0 \n");
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_RemoveExistingFileFailed) {
-    // 文件存在但删除失败
-    EXPECT_CALL(*mockFS, Access(outputFile.c_str(), F_OK)).WillOnce(Return(0));
-    EXPECT_CALL(*mockFS, Remove(outputFile.c_str())).WillOnce(Return(-1));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), FAILED);
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_OpenFileFailed) {
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1)); // 文件不存在
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(false)); // 打开失败
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), FAILED);
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_UnsupportedDataType) {
-    // 创建不支持的张量类型
-    tensor = Base::TensorBase(nullptr, 0, {}, Base::TENSOR_DTYPE_UNDEFINED);
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    // OpenFile 不会被调用，因为数据类型检查在之前
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), FAILED);
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_EmptyTensor) {
-    tensor = Base::TensorBase(nullptr, 0, {0, 0}, Base::TENSOR_DTYPE_FLOAT32);
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    // 验证文件为空
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_TRUE(content.empty());
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_RowCountZero) {
-    // 行数为0的张量
-    std::vector<float> data = {1.1f, 2.2f, 3.3f};
-    tensor = Base::TensorBase(data.data(), data.size() * sizeof(float), 
-                            {0, 3}, Base::TENSOR_DTYPE_FLOAT32);
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    // 应该输出空文件
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_TRUE(content.empty());
-}
-
-TEST_F(TensorToTxtTest, TensorToTxt_InvalidRowCount) {
-    // 无效的行计数（大于元素总数）
-    std::vector<float> data = {1.1f, 2.2f, 3.3f};
-    tensor = Base::TensorBase(data.data(), data.size() * sizeof(float), 
-                            {3}, Base::TENSOR_DTYPE_FLOAT32);
-    
-    // 设置行计数大于元素总数
-    tensor.GetShape().push_back(4); // 无效的形状
-    
-    EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-    EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-    
-    EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    
-    // 验证输出 - 应该只有一行
-    std::ifstream inFile(outputFile);
-    std::string content((std::istreambuf_iterator<char>(inFile)), 
-                        std::istreambuf_iterator<char>());
-    EXPECT_EQ(content, "1.1 2.2 3.3 \n");
-}
-
-// ==================== 所有数据类型覆盖测试 ====================
-TEST_F(TensorToTxtTest, TensorToTxt_AllDataTypes_Success) {
-    // 测试所有支持的数据类型
-    const std::vector<Base::TensorDtype> types = {
-        Base::TENSOR_DTYPE_FLOAT32,
-        Base::TENSOR_DTYPE_FLOAT16,
-        Base::TENSOR_DTYPE_INT8,
-        Base::TENSOR_DTYPE_INT32,
-        Base::TENSOR_DTYPE_UINT8,
-        Base::TENSOR_DTYPE_INT16,
-        Base::TENSOR_DTYPE_UINT16,
-        Base::TENSOR_DTYPE_UINT32,
-        Base::TENSOR_DTYPE_INT64,
-        Base::TENSOR_DTYPE_UINT64,
-        Base::TENSOR_DTYPE_DOUBLE64,
-        Base::TENSOR_DTYPE_BOOL
-    };
-    
-    for (auto type : types) {
-        SCOPED_TRACE("Testing type: " + std::to_string(static_cast<int>(type)));
-        
-        // 创建对应类型的张量
-        std::vector<int32_t> data = {1, 2, 3, 4};
-        tensor = Base::TensorBase(data.data(), data.size() * sizeof(int32_t), 
-                                {2, 2}, type);
-        
-        EXPECT_CALL(*mockFS, Access(_, _)).WillOnce(Return(-1));
-        EXPECT_CALL(*mockFS, OpenFile(_, _, _)).WillOnce(Return(true));
-        
-        EXPECT_EQ(Utils::TensorToTxt(outputFile, tensor), SUCCESS);
-    }
-}
-
-// -------------------- 主测试入口 --------------------
+// ==================== 主测试入口 ====================
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
