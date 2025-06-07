@@ -7,7 +7,6 @@
 - 服务化模型后端配置：请参考[服务化推理后端](models.md#服务化推理后端)进行后端配置，详细参数说明见[配置参数说明](models.md#服务化推理后端配置参数说明)。
 
 ## 服务化性能测评快速入门
-### 服务化性能测评简介
 AISBench Benchmark 提供服务化性能测评能力。针对流式推理场景，通过精确记录每条请求的发送时间、各阶段返回时间及响应内容，系统地评估模型服务在实际部署环境中的响应延迟（如 TTFT、Token间延迟）、吞吐能力（如 QPS、TPUT）、并发处理能力等关键性能指标。
 
 用户可通过配置服务化后端参数，灵活控制请求内容、请求间隔、并发数量等，适配不同评测场景（如低并发延迟敏感型、高并发吞吐优先型等）。测评支持自动化执行并输出结构化结果，便于横向对比不同模型、部署方案、硬件配置下的服务性能差异。
@@ -113,13 +112,13 @@ ais_bench --models vllm_api_stream_chat --datasets demo_gsm8k_gen_4_shot_cot_cha
 ### 多任务测评
 用户可通过`--models`和`--datasets`参数指定多个配置任务，子任务数为`--models`配置任务数和`--datasets`配置任务数的乘积，即一个模型配置和一个数据集配置组成一个子任务，示例：
 ```bash
-ais_bench --models vllm_api_stream_chat vllm_api_stream_chat --datasets gsm8k_gen math500_gen_0_shot_cot_chat_prompt
+ais_bench --models vllm_api_general_stream vllm_api_stream_chat --datasets gsm8k_gen math500_gen_0_shot_cot_chat_prompt
 ```
 上述命令将执行以下4个性能测试任务：
 + [`v1/completions`](../../ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_stream.py) + [`GSM8K`](../../ais_bench/benchmark/configs/datasets/gsm8k/README.md) 数据集
 + [`v1/completions`](../../ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_stream.py) + [`MATH`](../../ais_bench/benchmark/configs/datasets/math/README.md) 数据集
-+ [`v1/chat/completions`](/home/zhanggaohua/dev_branch/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py) + [`GSM8K`](../../ais_bench/benchmark/configs/datasets/gsm8k/README.md) 数据集
-+[`v1/chat/completions`](/home/zhanggaohua/dev_branch/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py) + [`MATH`](../../ais_bench/benchmark/configs/datasets/math/README.md) 数据集
++ [`v1/chat/completions`](../../ais_bench/benchmark/configs/models/vllm_api/vllm_api_stream_chat.py) + [`GSM8K`](../../ais_bench/benchmark/configs/datasets/gsm8k/README.md) 数据集
++ [`v1/chat/completions`](../../ais_bench/benchmark/configs/models/vllm_api/vllm_api_stream_chat.py) + [`MATH`](../../ais_bench/benchmark/configs/datasets/math/README.md) 数据集
 
 测试完成后，AISBench 会在指定的 [`--work-dir`](cli_args.md#公共参数) 路径下生成如下目录结构：
 ```bash
@@ -152,13 +151,13 @@ outputs/default/
 在[服务化模型配置](./models.md#服务化推理后端配置参数说明)的 `generation_kwargs` 中添加 `ignore_eos = True`，以控制请求的最大输出长度（不提前结束）。
 
 3. 启动性能测评:
-以 [`v1/chat/completions`](/home/zhanggaohua/dev_branch/benchmark/ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py) 为例，示例命令如下：
+以 [`v1/chat/completions`](../../ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py) 为例，示例命令如下：
 ```bash
 ais_bench --models  vllm_api_stream_chat --datasets synthetic_gen -m perf 
 ```
 完成后，输出目录结构同[多任务测评](#多任务测评)章节所示，会在 performance/<model_abbr>/<dataset_abbr>* 下生成相应的 CSV/JSON/HTML 文件。
 > ⚠️ 注意：
-> - 为了保证不同后端 API 的测评维度一致，AISBench Benchmark 会将服务端返回结果先通过 Detokenizer 转换为对应的 Token ID，再统计实际生成的 Token 长度。该统计值可能与服务端直接报告的 Token 数略有差异。
+> - 为了保证不同后端 API 的测评维度一致，AISBench Benchmark 会将服务端返回结果先通过 Tokenizer 转换为对应的 Token id，再统计实际生成的 Token 长度。该统计值可能与服务端直接报告的 Token 数略有差异。
 > - 部分服务化后端不支持 `ignore_eos` 后处理参数，此时实际输出的 `Token` 数可能无法达到所配置的最大输出长度。
 ### 最大并发稳态性能测评
 「稳态」指在推理服务达到并保持最大并发时的系统运行状态。通常，在请求由启动到达到最大并发这一爬坡阶段，性能数据会受到请求速率（Request Rate）和后端响应效率的共同影响，统计到的性能指标并不能完全反映系统在稳态时的真实能力。

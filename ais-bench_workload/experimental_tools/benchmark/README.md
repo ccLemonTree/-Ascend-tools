@@ -25,8 +25,10 @@ conda activate ais_bench
 
 AISBench 当前仅提供源码安装方式，请确保安装环境联网：
 ```shell
-git clone https://gitee.com/aisbench/benchmark.git
-cd benchmark/
+git clone https://gitee.com/ascend/tools.git
+cd tools/
+git checkout develop
+cd ais-bench_workload/experimental_tools/benchmark
 pip3 install -e ./
 ```
 该命令会自动安装核心依赖。
@@ -36,23 +38,23 @@ pip3 install -e ./
 若需评估服务化模型（如 vLLM、Triton 等），需额外安装相关依赖：
 ```shell
 pip3 install -r requirements/api.txt
+pip3 install -r requirements/extra.txt
 ```
-
+如需进一步配置、使用 CLI 或 Python 脚本发起评测任务，请参考[快速入门指南](#快速入门)。
 ## 工具卸载
 如需卸载 AISBench Benchmark，可执行以下命令：
 ```shell
 pip3 uninstall ais_bench_benchmark
 ```
-如需进一步配置、使用 CLI 或 Python 脚本发起评测任务，请参考[快速入门指南](#快速入门)。
 
 ## 快速入门
 在 AISBench 中，每个评测任务由模型后端和数据集共同定义。支持两种配置方式：
 
-[命令行接口 (CLI)](#命令行界面CLI指定模型和数据集)：适用于简单场景，启动便捷
+[命令行界面CLI指定模型和数据集](#命令行界面CLI指定模型和数据集)：适用于简单场景，启动便捷
 
-[Python 配置文件](Python配置文件指定模型和数据集)：适用于复杂或批量评测任务，配置灵活可复用
+[Python配置文件指定模型和数据集](#Python配置文件指定模型和数据集)：适用于复杂或批量评测任务，配置灵活可复用
 
-> ⚠️ 注意： 所有评测任务依赖预配置的数据集。请参考 [数据集准备指南](./doc/users_guide/datasets.md) 进行数据集配置。
+> ⚠️ 注意： 所有评测任务依赖预配置的数据集。请参考 [数据集准备指南](./doc/users_guide/datasets.md#数据集准备指南) 进行数据集配置。
 
 ### 命令行界面CLI指定模型和数据集
 #### 命令说明
@@ -64,11 +66,11 @@ pip3 uninstall ais_bench_benchmark
 ```
 基本参数说明：
 - `--models`: 模型配置名称，支持的模型配置可参考：[模型配置说明](./doc/users_guide/models.md)
-- `--datasets`: 数据集配置名称，请先按照[数据准备](#数据准备)完成对应数据集的配置
+- `--datasets`: 数据集配置名称，请先按照[数据集准备指南](./doc/users_guide/datasets.md#数据集准备指南)完成所需数据集的配置
 
-`[OPTIONS]`为ais_bench的可选参数，若想进行更加自定义的评测，例如中断续推、结果可视化或日志调试可以查看[CLI全量参数说明](doc/users_guide/cli_args.md)
+`[OPTIONS]`为ais_bench的可选参数，若想进行更加自定义的评测，例如中断续推、结果可视化或日志调试可以查看：[用户配置参数](doc/users_guide/cli_args.md#用户配置参数)
 #### 示例：vLLM 服务化后端测评
-测评vLLM 服务化后端为例，修改其[`v1/chat/completions`](./ais_bench/benchmark/configs/models/vllm_api/vllm_api_general_chat.py)子服务的模型配置文件
+测评vLLM 服务化后端为例，参考[服务化推理后端](./doc/users_guide/models.md#服务化推理后端)修改其 `v1/chat/completions` 子服务的模型配置文件`vllm_api_general_chat.py`
 ```python
 from ais_bench.benchmark.models import VLLMCustomAPIChat
 
@@ -106,11 +108,6 @@ dataset                 version  metric   mode  vllm_api_general_chat
 ----------------------- -------- -------- ----- ----------------------
 demo_gsm8k              401e4c   accuracy gen                   62.50
 ```
-
-#### 预设配置文件
-CLI 所使用的模型/数据集配置文件路径如下（任务中引用时无需 `.py` 后缀）：
-- 模型配置文件：[models](ais_bench/benchmark/configs/models)
-- 数据集配置文件：[datasets](ais_bench/benchmark/configs/datasets)
 
 ### Python配置文件指定模型和数据集
 #### 使用说明
@@ -183,7 +180,7 @@ demo_math_prm800k_500   c4b6f0   accuracy gen                     50.00         
 ```
 
 #### 预设配置文件
-你可以在[api_examples](./ais_bench/configs) 文件夹下找到更多的Python脚本示例，详情参考:[Python配置样例](./ais_bench/configs/config_examples.md)。
+你可以在 `ais_bench/configs/` 文件夹下找到更多的Python脚本示例，详情参考:[Python自定义配置文件样例列表](./doc/users_guide/python_examples.md)。
 ### 推理过程查看
 评测过程中，日志默认保存在：
 ```swift
@@ -202,30 +199,30 @@ tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm
 ```bash
 06/08 15:31:14 - AISBench - INFO - Current exp folder: outputs/demo-api-vllm-general-chat/20250608_160222
 ```
-你也可以在命令中添加 `--debug` 参数将日志直接输出到控制台。更多细节请见[CLI全量参数说明](doc/users_guide/cli_args.md)
+你也可以在命令中添加 `--debug` 参数将日志直接输出到控制台。更多细节请见:[用户配置参数](doc/users_guide/cli_args.md#用户配置参数)
 
 ## 精度测试
 ### 服务化精度测评
-- 目标：评估部署为服务形式的模型在特定数据集上的预测准确率
+- 功能描述：评估部署为服务形式的模型在特定数据集上的预测准确率
 
-- 适用场景：模型已部署，需测试其实际服务能力
+- 要求：模型已部署，需测试其实际服务能力
 
 - 支持：
 
-    - 数据集：[30+开源数据集](doc/users_guide/datasets.md#开源数据集) 与 [用户自定义数据集](doc/users_guide/datasets.md#自定义数据集)
+    - 数据集：[开源数据集](doc/users_guide/datasets.md#开源数据集) 与 [自定义数据集](doc/users_guide/datasets.md#自定义数据集)
 
     - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
 
 📚 详见文档：[服务化精度测评指南](doc/users_guide/accuracy_benchmark.md#服务化精度测评)
 
 ### 纯模型精度测评
-- 目标：评估本地加载模型（非服务化）在不同数据集上的准确性
+- 功能描述：评估本地加载模型（非服务化）在不同数据集上的准确性
 
-- 适用场景：离线调试或开发阶段模型精度验证
+- 要求：离线模型权重和部署环境
 
 - 支持：
 
-    - 数据集：同上
+    - 数据集：[开源数据集](doc/users_guide/datasets.md#开源数据集) 与 [自定义数据集](doc/users_guide/datasets.md#自定义数据集)
 
     - 模型后端：[本地模型后端](doc/users_guide/models.md#本地模型后端)
 
@@ -233,30 +230,30 @@ tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm
 
 ## 性能测试
 ### 服务化性能测评
-- 目标：在真实部署环境中评估服务模型的运行效率（吞吐、延迟）
+- 功能描述：在真实部署环境中评估服务模型的运行效率（吞吐、延迟）
 
 - 要求：模型接口需支持流式请求
 
 - 支持：
 
-    - 数据集：[全量数据集](doc/users_guide/datasets.md#支持数据集类型)
+    - 数据集：[支持数据集类型](doc/users_guide/datasets.md#支持数据集类型)中的所有数据类型
 
     - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
 
 📚 详见文档：[服务化性能测评指南](doc/users_guide/accuracy_benchmark.md)。
 
 ### 服务化性能压测
-- 目标：在最大并发场景下评估服务模型的运行效率（吞吐、延迟）
+- 功能描述：在最大并发场景下评估服务模型的运行效率（吞吐、延迟）
 
 - 要求：
 
     - 支持流式输出接口
 
-    - 明确设置并发参数
+    - 明确设置最大并发参数
 
 - 支持：
 
-    - 数据集：[全量数据集](doc/users_guide/datasets.md#支持数据集类型)
+    - 数据集：[支持数据集类型](doc/users_guide/datasets.md#支持数据集类型)中的所有数据类型
 
     - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
 

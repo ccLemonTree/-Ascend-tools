@@ -47,7 +47,6 @@ outputs/default/
 ├── 20250220_183030/
 │   ├── configs/
 │   ├── logs/
-│   │   ├── eval/
 │   │   └── infer/
 │   └── predictions/        # 仅包含推理结果
 └── ...
