@@ -4,9 +4,9 @@ AISBench Benchmark 是基于 OpenCompass 构建的模型评测工具，兼容 Op
 
 当前，AISBench 支持两大类推理任务的评测场景：
 
-✅ [精度评测](#精度测试)：支持对服务化模型和本地模型在各类问答、推理基准数据集上的精度验证。
+✅ [精度评测](#精度测评)：支持对服务化模型和本地模型在各类问答、推理基准数据集上的精度验证。
 
-🚀 [服务化性能评测](#性能测试)：支持对服务化模型的延迟与吞吐率评估，并可进行压测场景下的极限性能测试。
+🚀 [性能评测](#性能测评)：支持对服务化模型的延迟与吞吐率评估，并可进行压测场景下的极限性能测试。
 
 ## 工具安装
 ✅ 环境要求
@@ -61,11 +61,11 @@ pip3 uninstall ais_bench_benchmark
 在任意路径下执行CLI命令：
   ```bash
     # 命令行界面 (CLI)
-    ais_bench --models {模型配置} --datasets {数据集配置} [OPTIONS]
+    ais_bench --models {模型配置名称} --datasets {数据集配置名称} [OPTIONS]
     #示例：ais_bench --models vllm_api_general --datasets gsm8k_gen
 ```
 基本参数说明：
-- `--models`: 模型配置名称，支持的模型配置可参考：[模型配置说明](./doc/users_guide/models.md)
+- `--models`: 模型配置名称，支持的模型配置可参考：[模型配置说明](./doc/users_guide/models.md#模型配置说明)
 - `--datasets`: 数据集配置名称，请先按照[数据集准备指南](./doc/users_guide/datasets.md#数据集准备指南)完成所需数据集的配置
 
 `[OPTIONS]`为ais_bench的可选参数，若想进行更加自定义的评测，例如中断续推、结果可视化或日志调试可以查看：[用户配置参数](doc/users_guide/cli_args.md#用户配置参数)
@@ -201,7 +201,7 @@ tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm
 ```
 你也可以在命令中添加 `--debug` 参数将日志直接输出到控制台。更多细节请见:[用户配置参数](doc/users_guide/cli_args.md#用户配置参数)
 
-## 精度测试
+## 精度测评
 ### 服务化精度测评
 - 功能描述：评估部署为服务形式的模型在特定数据集上的预测准确率
 
@@ -228,7 +228,7 @@ tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm
 
 📚 详见文档：[纯模型精度测评指南](doc/users_guide/accuracy_benchmark.md#纯模型精度测评)
 
-## 性能测试
+## 性能测评
 ### 服务化性能测评
 - 功能描述：在真实部署环境中评估服务模型的运行效率（吞吐、延迟）
 
@@ -240,7 +240,7 @@ tail -f outputs/api_vllm_general/20250126_165049/logs/infer/vllm-api-general/gsm
 
     - 模型后端：[服务化推理后端](doc/users_guide/models.md#服务化推理后端)
 
-📚 详见文档：[服务化性能测评指南](doc/users_guide/accuracy_benchmark.md)。
+📚 详见文档：[服务化性能测评指南](doc/users_guide/performance_benchmark.md#服务化性能测评指南)。
 
 ### 服务化性能压测
 - 功能描述：在最大并发场景下评估服务模型的运行效率（吞吐、延迟）

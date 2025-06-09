@@ -43,7 +43,7 @@ AISBench Benchmark当前支持的数据集类型如下：
  
  **提示：** 用户可以将获取的数据集文件夹统一放置在`ais_bench/datasets/`目录下，AISBench Benchmark 会根据数据集配置文件自动检索改目录下的数据集文件进行测试
 ### 配置开源数据集
-AISBench Benchmark 开源数据集的配置文件按找数据集名称保存在 [`configs/datasets`](../../ais_bench/benchmark/configs/datasets) 目录下，在各个数据集对应的文件夹下存在多个数据集配置，文件结构如下所示：
+AISBench Benchmark 开源数据集配置按照数据集名称保存在 [`configs/datasets`](../../ais_bench/benchmark/configs/datasets) 目录下，在各个数据集对应的文件夹下存在多个数据集配置，文件结构如下所示：
 
 ```text
 ais_bench/benchmark/configs/datasets
@@ -64,7 +64,8 @@ ais_bench/benchmark/configs/datasets
 ├── winogrande
 └── Xsum
 ```
-开源数据集配置文件名由以下命名方式构成 `{数据集名称}_{评测方式}_{shot数目}_shot_{逻辑链规则}_{请求类型}_{任务类别}.py`，以 `gsm8k/gsm8k_gen_0_shot_cot_chat_prompt.py` 为例，该配置文件则为`gsm8k` 的数据集，对应的评测方式为 `gen`，即生成式评测（目前只支持生成式测评），shot提示的样本数为0，逻辑链规则为`cot`表明请求中包含逻辑链提示，不指定表明没有逻辑链提示，`chat_prompt`表明请求类型为对话，任务类别没有指定，默认为精度测试；同样的， `gsm8k_gen_0_shot_cot_str_perf.py` 指定请求类型为`str`字符串，请求类型`perf`表示模板用于性能测评任务。
+开源数据集配置名称由以下命名方式构成 `{数据集名称}_{评测方式}_{shot数目}_shot_{逻辑链规则}_{请求类型}_{任务类别}.py`，以 `gsm8k/gsm8k_gen_0_shot_cot_chat_prompt.py` 为例，该配置文件则为`gsm8k` 的数据集，对应的评测方式为 `gen`，即生成式评测（目前只支持生成式测评），shot提示的样本数为0，逻辑链规则为`cot`表明请求中包含逻辑链提示，不指定表明没有逻辑链提示，`chat_prompt`表明请求类型为对话，任务类别没有指定，默认为精度测试；同样的， `gsm8k_gen_0_shot_cot_str_perf.py` 指定请求类型为`str`字符串，请求类型`perf`表示模板用于性能测评任务。
+> 提示:指定数据集配置名称时,可以不包含`.py`后缀
 
 开源数据集的配置参数同样基于Python语法描述，以gsm8k为例，参数内容如下：
 ```python
