@@ -18,6 +18,7 @@
 #include "utils.h"
 #include "acl/acl.h"
 
+using namespace UtilsResult;
 using namespace std;
 namespace {
 bool g_isDevice = true;

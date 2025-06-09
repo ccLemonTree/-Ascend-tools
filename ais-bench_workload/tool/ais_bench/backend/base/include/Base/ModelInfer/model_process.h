@@ -23,6 +23,8 @@
 #include "Base/Tensor/TensorBase/TensorBase.h"
 #include "Base/ModelInfer/DynamicAippConfig.h"
 
+using namespace UtilsResult;
+
 enum NORMAL_DATA_TYPE {
     TYPE_FLOAT,
     TYPE_ACLFLOAT16,
