@@ -34,12 +34,12 @@
 
 | 名称       | 符号              | 作用                                                         | 图例                       |
 | ---------- | ----------------- | ------------------------------------------------------------ | ------------------------- |
-| Zoom       | 放大镜            | 开启Zoom模式，详见下表 `鼠标操作说明` 中的 `鼠标拖拽画布` 行 | ![zoom.img](../img/请求并发图/zoom.png) |
-| Pan        | 正十字            | 开启Pan模式，详见下表 `鼠标操作说明` 中的 `鼠标拖拽画布` 行 | ![pan.img](../img/请求并发图/pan.png) |
-| Zoom in    | 加号              | 以当前视图为中心，等比例同时放大上下两张图                   | ![zoom_in.img](../img/请求并发图/zoom_in.png) |
-| Zoom out   | 减号              | 以当前视图为中心，等比例同时缩小上下两张图                   | ![zoom_out.img](../img/请求并发图/zoom_out.png) |
-| Autoscale  | 斜十字 + 四角外框 | 根据数据规模，重置全图                                       | ![autoscale.img](../img/请求并发图/autoscale.png) |
-| Reset axes | 房屋              | 根据初始设置，重置全图                                       | ![reset_axes.img](../img/请求并发图/reset_axes.png) |
+| Zoom       | 放大镜            | 开启Zoom模式，详见下表 `鼠标操作说明` 中的 `鼠标拖拽画布` 行 | ![zoom.img](../../img/请求并发图/zoom.png) |
+| Pan        | 正十字            | 开启Pan模式，详见下表 `鼠标操作说明` 中的 `鼠标拖拽画布` 行 | ![pan.img](../../img/请求并发图/pan.png) |
+| Zoom in    | 加号              | 以当前视图为中心，等比例同时放大上下两张图                   | ![zoom_in.img](../../img/请求并发图/zoom_in.png) |
+| Zoom out   | 减号              | 以当前视图为中心，等比例同时缩小上下两张图                   | ![zoom_out.img](../../img/请求并发图/zoom_out.png) |
+| Autoscale  | 斜十字 + 四角外框 | 根据数据规模，重置全图                                       | ![autoscale.img](../../img/请求并发图/autoscale.png) |
+| Reset axes | 房屋              | 根据初始设置，重置全图                                       | ![reset_axes.img](../../img/请求并发图/reset_axes.png) |
 
 #### **鼠标操作说明**
 
@@ -47,22 +47,22 @@
 | ---------------- | ------------------------------------------------------------ | ------------ | ---------------- |
 | **滚轮上下滚动** | 图中：放缩光标悬停处的图显示范围; <br />坐标轴：单一维度放缩   | Zoom         | | 
 | **左键双击区域** | 重置为默认视图                                               | Autoscale    | |
-| **左键拖拽画布** | Zoom模式：选中导航栏中的Zoom按钮后，可放大鼠标拖拽选中的矩形区域; <br />Pan模式：选中导航栏中的Pan按钮后，可跟随鼠标拖拽来平移图表视角 | Zoom、Pan    | Zoom模式：<br /> - 选中: <br /> ![select_example.img](../img/请求并发图/select_example.png) <br /> - 松开鼠标左键后：<br /> ![zoom_in_example.img](../img/请求并发图/zoom_in_example.png) <br /> Pan模式：无图例 <br /> |
+| **左键拖拽画布** | Zoom模式：选中导航栏中的Zoom按钮后，可放大鼠标拖拽选中的矩形区域; <br />Pan模式：选中导航栏中的Pan按钮后，可跟随鼠标拖拽来平移图表视角 | Zoom、Pan    | Zoom模式：<br /> - 选中: <br /> ![select_example.img](../../img/请求并发图/select_example.png) <br /> - 松开鼠标左键后：<br /> ![zoom_in_example.img](../../img/请求并发图/zoom_in_example.png) <br /> Pan模式：无图例 <br /> |
 
 
 
 ### 2. 数据查看
 - **参考样例**
   - **全图总览**
-  ![full_plot_example.img](../img/请求并发图/full_plot_example.png)
+  ![full_plot_example.img](../../img/请求并发图/full_plot_example.png)
 
   - **请求线段图**
     - 带Decode阶段图例
-  ![index_chart.img](../img/请求并发图/index_chart.png)
+  ![index_chart.img](../../img/请求并发图/index_chart.png)
     - 不带Decode阶段图例
-  ![without_decode_chart_example.img](../img/请求并发图/without_decode_chart_example.png)
+  ![without_decode_chart_example.img](../../img/请求并发图/without_decode_chart_example.png)
   - **并发阶梯图**
-  ![concurrency_chart.img](../img/请求并发图/concurrency_chart.png)
+  ![concurrency_chart.img](../../img/请求并发图/concurrency_chart.png)
 
 - **图例说明与计算**
   - 请求线段图
