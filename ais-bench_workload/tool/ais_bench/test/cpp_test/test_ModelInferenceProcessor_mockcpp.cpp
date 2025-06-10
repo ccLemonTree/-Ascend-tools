@@ -96,7 +96,7 @@ std::shared_ptr<DynamicAippConfig> MakeDummyDynamicAippConfig() {
 class ModelInferenceProcessorMockcppTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        // mockcpp 2.7的MOCKER().stubs().will()不支持lambda，需用returnValue或固定对象
+        // mockcpp 2.7的MOCKER().stubs().will()不支持lambda/throwException/call，只能用returnValue、returnObject、returnNull等
         static auto dummyModelProcess = Base::MakeDummyModelProcess();
         static auto dummyDynamicAippConfig = Base::MakeDummyDynamicAippConfig();
         MOCKER(std::make_shared<ModelProcess>).stubs().will(returnValue(dummyModelProcess));
@@ -113,12 +113,8 @@ TEST_F(ModelInferenceProcessorMockcppTest, Init_SuccessAndFail) {
     options->log_level = LOG_DEBUG_LEVEL;
     ASSERT_EQ(proc.Init("model.om", options, 0, 0), APP_ERR_OK);
 
-    // 模拟make_shared抛异常
-    struct Thrower {
-        static std::shared_ptr<ModelProcess> Throw() { throw std::bad_alloc(); }
-    };
-    // 用MOCKER().stubs().will(throwException(...))替换call
-    MOCKER(std::make_shared<ModelProcess>).stubs().will(throwException(std::bad_alloc()));
+    // 模拟make_shared抛异常，mockcpp 2.7不支持直接抛异常，只能模拟返回nullptr或特殊对象
+    MOCKER(std::make_shared<ModelProcess>).stubs().will(returnValue(std::shared_ptr<ModelProcess>()));
     ASSERT_EQ(proc.Init("model.om", options, 0, 0), APP_ERR_ACL_BAD_ALLOC);
 }
 
@@ -165,9 +161,11 @@ TEST_F(ModelInferenceProcessorMockcppTest, CreateOutMemoryData_SuccessAndFail) {
     ASSERT_EQ(proc.CreateOutMemoryData(outs), APP_ERR_OK);
 
     // 模拟malloc失败
-    MOCKER(MemoryHelper::MxbsMalloc).stubs().will(returnValue(-1));
+    // 不能直接MOCKER(MemoryHelper::MxbsMalloc).stubs().will(returnValue(-1));，需用函数指针mock
+    auto oldMalloc = MemoryHelper::MxbsMalloc;
+    MemoryHelper::MxbsMalloc = [](MemoryData&) { return -1; };
     ASSERT_NE(proc.CreateOutMemoryData(outs), APP_ERR_OK);
-    MockObject::reset();
+    MemoryHelper::MxbsMalloc = oldMalloc;
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, AddOutTensors_SuccessAndFail) {
