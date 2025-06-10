@@ -65,21 +65,21 @@ public:
 
 class DummyDynamicAippConfig : public DynamicAippConfig {
 public:
-    bool IsActivated() override { return true; }
-    bool ModelIsLegal() override { return true; }
-    void ActivateConfig() override {}
-    void ActivateModel() override {}
-    APP_ERROR SetMaxBatchSize(uint64_t) override { return APP_ERR_OK; }
-    APP_ERROR SetInputFormat(std::string) override { return APP_ERR_OK; }
-    APP_ERROR SetSrcImageSize(std::vector<int>) override { return APP_ERR_OK; }
-    APP_ERROR SetRbuvSwapSwitch(int) override { return APP_ERR_OK; }
-    APP_ERROR SetAxSwapSwitch(int) override { return APP_ERR_OK; }
-    APP_ERROR SetCscParams(std::vector<int>) override { return APP_ERR_OK; }
-    APP_ERROR SetCropParams(std::vector<int>) override { return APP_ERR_OK; }
-    APP_ERROR SetPaddingParams(std::vector<int>) override { return APP_ERR_OK; }
-    APP_ERROR SetDtcPixelMean(std::vector<int>) override { return APP_ERR_OK; }
-    APP_ERROR SetDtcPixelMin(std::vector<float>) override { return APP_ERR_OK; }
-    APP_ERROR SetPixelVarReci(std::vector<float>) override { return APP_ERR_OK; }
+    bool IsActivated() { return true; }
+    bool ModelIsLegal() { return true; }
+    void ActivateConfig() {}
+    void ActivateModel() {}
+    APP_ERROR SetMaxBatchSize(uint64_t) { return APP_ERR_OK; }
+    APP_ERROR SetInputFormat(std::string) { return APP_ERR_OK; }
+    APP_ERROR SetSrcImageSize(std::vector<int>) { return APP_ERR_OK; }
+    APP_ERROR SetRbuvSwapSwitch(int) { return APP_ERR_OK; }
+    APP_ERROR SetAxSwapSwitch(int) { return APP_ERR_OK; }
+    APP_ERROR SetCscParams(std::vector<int>) { return APP_ERR_OK; }
+    APP_ERROR SetCropParams(std::vector<int>) { return APP_ERR_OK; }
+    APP_ERROR SetPaddingParams(std::vector<int>) { return APP_ERR_OK; }
+    APP_ERROR SetDtcPixelMean(std::vector<int>) { return APP_ERR_OK; }
+    APP_ERROR SetDtcPixelMin(std::vector<float>) { return APP_ERR_OK; }
+    APP_ERROR SetPixelVarReci(std::vector<float>) { return APP_ERR_OK; }
 };
 
 } // namespace
