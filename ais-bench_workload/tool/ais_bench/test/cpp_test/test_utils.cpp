@@ -234,7 +234,6 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
 
     ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
 
-    // 支持的类型
     struct TypeBuf {
         int dtype;
         void* buf;
@@ -245,15 +244,15 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
         {11, double_buf}, {12, bool_buf}
     };
 
+    ::testing::InSequence seq;
     for (const auto& tb : supported) {
-        ON_CALL(tensor, GetDataType()).WillByDefault(Return(tb.dtype));
-        ON_CALL(tensor, GetBuffer()).WillByDefault(Return(tb.buf));
+        EXPECT_CALL(tensor, GetDataType()).WillOnce(Return(tb.dtype));
+        EXPECT_CALL(tensor, GetBuffer()).WillOnce(Return(tb.buf));
         ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), SUCCESS);
     }
 
-    // 不支持的类型
-    ON_CALL(tensor, GetDataType()).WillByDefault(Return(5));
-    ON_CALL(tensor, GetBuffer()).WillByDefault(Return(nullptr));
+    EXPECT_CALL(tensor, GetDataType()).WillOnce(Return(5));
+    EXPECT_CALL(tensor, GetBuffer()).WillOnce(Return(nullptr));
     ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
 }
 
