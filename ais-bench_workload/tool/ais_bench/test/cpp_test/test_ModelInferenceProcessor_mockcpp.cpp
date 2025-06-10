@@ -103,7 +103,7 @@ protected:
         MOCKER(std::make_shared<DynamicAippConfig>).stubs().will(returnValue(dummyDynamicAippConfig));
     }
     void TearDown() override {
-        MockObject::reset();
+        GlobalMockObject::reset();
     }
 };
 
