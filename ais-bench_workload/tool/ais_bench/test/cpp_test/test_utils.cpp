@@ -169,7 +169,7 @@ TEST_F(UtilsTest, ReadBinFileToMemory_SuccessAndFail) {
     size_t offset = 0;
     std::ofstream f("test.bin", std::ios::binary);
     f.write("1234", 4); f.close();
-    ASSERT_EQ(Utils::ReadBinFileToMemory("test.bin", buf, 100, offset), SUCCESS);
+    ASSERT_EQ(Utils::ReadBinFileToMemory("./test.bin", buf, 100, offset), SUCCESS);
     offset = 0;
     ASSERT_EQ(Utils::ReadBinFileToMemory("not_exist.bin", buf, 100, offset), FAILED);
     remove("test.bin");
@@ -180,7 +180,7 @@ TEST_F(UtilsTest, FillFileContentToMemory_SuccessAndFail) {
     size_t offset = 0;
     std::ofstream f("test.bin", std::ios::binary);
     f.write("1234", 4); f.close();
-    ASSERT_EQ(Utils::FillFileContentToMemory("test.bin", buf, 100, offset), SUCCESS);
+    ASSERT_EQ(Utils::FillFileContentToMemory("./test.bin", buf, 100, offset), SUCCESS);
     offset = 0;
     ASSERT_EQ(Utils::FillFileContentToMemory("not_exist.bin", buf, 100, offset), FAILED);
     remove("test.bin");
@@ -211,8 +211,40 @@ TEST_F(UtilsTest, CreateDynamicShapeDims_Cover) {
 TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
     Base::MockTensorBase tensor;
     std::vector<size_t> shape = {2,2};
+    float float_buf[4] = {1.0f, 2.0f, 3.0f, 4.0f};
+    uint16_t float16_buf[4] = {1, 2, 3, 4};
+    int8_t int8_buf[4] = {1, 2, 3, 4};
+    int32_t int32_buf[4] = {1, 2, 3, 4};
+    uint8_t uint8_buf[4] = {1, 2, 3, 4};
+    int16_t int16_buf[4] = {1, 2, 3, 4};
+    uint16_t uint16_buf[4] = {1, 2, 3, 4};
+    uint32_t uint32_buf[4] = {1, 2, 3, 4};
+    int64_t int64_buf[4] = {1, 2, 3, 4};
+    uint64_t uint64_buf[4] = {1, 2, 3, 4};
+    double double_buf[4] = {1.0, 2.0, 3.0, 4.0};
+    bool bool_buf[4] = {true, false, true, false};
+
     ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
-    ON_CALL(tensor, GetBuffer()).WillByDefault(Return((void*)"abcd"));
+    // 针对不同类型返回不同的buffer
+    ON_CALL(tensor, GetBuffer()).WillByDefault([&tensor]() -> void* {
+        int dtype = tensor.GetDataType();
+        switch (dtype) {
+            case 0: return (void*)float_buf;
+            case 1: return (void*)float16_buf;
+            case 2: return (void*)int8_buf;
+            case 3: return (void*)int32_buf;
+            case 4: return (void*)uint8_buf;
+            case 6: return (void*)int16_buf;
+            case 7: return (void*)uint16_buf;
+            case 8: return (void*)uint32_buf;
+            case 9: return (void*)int64_buf;
+            case 10: return (void*)uint64_buf;
+            case 11: return (void*)double_buf;
+            case 12: return (void*)bool_buf;
+            default: return nullptr;
+        }
+    });
+
     for (int t = 0; t <= 12; ++t) {
         ON_CALL(tensor, GetDataType()).WillByDefault(Return(t));
         if (t == 5) { // 不支持的类型
