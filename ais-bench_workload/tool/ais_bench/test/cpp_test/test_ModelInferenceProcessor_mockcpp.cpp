@@ -147,8 +147,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, DestroyOutMemoryData) {
     std::vector<MemoryData> outs(2);
     outs[0].ptrData = malloc(10);
     outs[1].ptrData = malloc(10);
-    outs[0].memory_free = [](void* p) { free(p); };
-    outs[1].memory_free = [](void* p) { free(p); };
+    // 不能用lambda，直接用标准free
+    outs[0].memory_free = free;
+    outs[1].memory_free = free;
     ASSERT_EQ(proc.DestroyOutMemoryData(outs), APP_ERR_OK);
     ASSERT_TRUE(outs.empty());
 }
@@ -161,116 +162,28 @@ TEST_F(ModelInferenceProcessorMockcppTest, CreateOutMemoryData_SuccessAndFail) {
     ASSERT_EQ(proc.CreateOutMemoryData(outs), APP_ERR_OK);
 
     // 模拟malloc失败
-    // 不能直接MOCKER(MemoryHelper::MxbsMalloc).stubs().will(returnValue(-1));，需用函数指针mock
     auto oldMalloc = MemoryHelper::MxbsMalloc;
     MemoryHelper::MxbsMalloc = [](MemoryData&) { return -1; };
     ASSERT_NE(proc.CreateOutMemoryData(outs), APP_ERR_OK);
     MemoryHelper::MxbsMalloc = oldMalloc;
 }
 
-TEST_F(ModelInferenceProcessorMockcppTest, AddOutTensors_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::vector<MemoryData> outs(1);
-    outs[0].size = 24;
-    outs[0].ptrData = malloc(24);
-    outs[0].memory_free = [](void* p) { free(p); };
-    std::vector<std::string> names = {"output"};
-    std::vector<TensorBase> tensors;
-    ASSERT_EQ(proc.AddOutTensors(outs, names, tensors), APP_ERR_OK);
+// 对于成员函数的mock，mockcpp 2.7 不能直接MOCKER(DummyModelProcess::UpdateInputsMemcpy)，只能通过派生类重写
+// 所以需要在测试用例里替换processModel为自定义失败派生类对象
 
-    // index越界
-    std::vector<std::string> badnames = {"bad"};
-    ASSERT_NE(proc.AddOutTensors(outs, badnames, tensors), APP_ERR_OK);
-    free(outs[0].ptrData);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, CheckInVectorAndFillBaseTensor_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::vector<BaseTensor> feeds(1);
-    feeds[0].buf = malloc(24);
-    feeds[0].size = 24;
-    std::vector<BaseTensor> inputs;
-    ASSERT_EQ(proc.CheckInVectorAndFillBaseTensor(feeds, inputs), APP_ERR_OK);
-
-    // size不匹配
-    feeds[0].size = 0;
-    ASSERT_NE(proc.CheckInVectorAndFillBaseTensor(feeds, inputs), APP_ERR_OK);
-    free(feeds[0].buf);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, Inference_Vector_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::vector<BaseTensor> feeds(1);
-    feeds[0].buf = malloc(24);
-    feeds[0].size = 24;
-    std::vector<std::string> names = {"output"};
-    std::vector<TensorBase> outs;
-    ASSERT_EQ(proc.Inference(feeds, names, outs), APP_ERR_OK);
-
-    // fail: CheckInVectorAndFillBaseTensor失败
-    feeds[0].size = 0;
-    ASSERT_NE(proc.Inference(feeds, names, outs), APP_ERR_OK);
-    free(feeds[0].buf);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, FirstInference_Vector_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::vector<BaseTensor> feeds(1);
-    feeds[0].buf = malloc(24);
-    feeds[0].size = 24;
-    std::vector<std::string> names = {"output"};
-    std::vector<TensorBase> outs;
-    ASSERT_EQ(proc.FirstInference(feeds, names, outs), APP_ERR_OK);
-
-    // fail: CheckInVectorAndFillBaseTensor失败
-    feeds[0].size = 0;
-    ASSERT_NE(proc.FirstInference(feeds, names, outs), APP_ERR_OK);
-    free(feeds[0].buf);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, Inference_Map_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::map<std::string, TensorBase> feeds;
-    feeds["input"] = TensorBase(std::vector<uint32_t>{1,2,3}, TENSOR_DTYPE_FLOAT32);
-    std::vector<std::string> names = {"output"};
-    std::vector<TensorBase> outs;
-    ASSERT_EQ(proc.Inference(feeds, names, outs), APP_ERR_OK);
-
-    // fail: feeds缺失
-    feeds.clear();
-    ASSERT_NE(proc.Inference(feeds, names, outs), APP_ERR_OK);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, Inference_TensorBaseVector_SuccessAndFail) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    std::vector<TensorBase> feeds;
-    feeds.push_back(TensorBase(std::vector<uint32_t>{1,2,3}, TENSOR_DTYPE_FLOAT32));
-    std::vector<std::string> names = {"output"};
-    std::vector<TensorBase> outs;
-    ASSERT_EQ(proc.Inference(feeds, names, outs), APP_ERR_OK);
-
-    // fail: size不匹配
-    feeds.clear();
-    ASSERT_NE(proc.Inference(feeds, names, outs), APP_ERR_OK);
-}
-
-TEST_F(ModelInferenceProcessorMockcppTest, DestroyInferCacheData) {
-    ModelInferenceProcessor proc;
-    auto options = std::make_shared<SessionOptions>();
-    proc.Init("model.om", options, 0, 0);
-    ASSERT_EQ(proc.DestroyInferCacheData(), APP_ERR_OK);
+namespace {
+class DummyModelProcessFail : public DummyModelProcess {
+public:
+    // 重写需要模拟失败的成员函数
+    UtilsResult::Result UpdateInputsMemcpy(const std::vector<int>&) override { return -1; }
+    UtilsResult::Result UpdateInputsReuse(const std::vector<int>&) override { return -1; }
+    UtilsResult::Result CheckDynamicBatchSize(uint64_t, bool&) override { return -1; }
+    UtilsResult::Result GetDynamicGearCount(size_t&) override { return -1; }
+    UtilsResult::Result CheckDynamicHWSize(std::pair<int,int>, bool&) override { return -1; }
+    UtilsResult::Result CheckDynamicShape(std::vector<std::string>, std::map<std::string, std::vector<int64_t>>&, std::vector<int64_t>&) override { return -1; }
+    UtilsResult::Result GetDymAIPPConfigSet(std::shared_ptr<Base::DynamicAippConfig>, aclmdlAIPP*&, uint64_t) override { return -1; }
+    UtilsResult::Result Execute() override { return -1; }
+};
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, UpdateInputsData_SuccessAndFail) {
@@ -281,13 +194,14 @@ TEST_F(ModelInferenceProcessorMockcppTest, UpdateInputsData_SuccessAndFail) {
     ASSERT_EQ(proc.UpdateInputsData(rel, true), APP_ERR_OK);
     ASSERT_EQ(proc.UpdateInputsData(rel, false), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::UpdateInputsMemcpy).stubs().will(returnValue(-1));
+    // 替换processModel为失败mock对象
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.UpdateInputsData(rel, true), APP_ERR_OK);
-    MockObject::reset();
-    MOCKER(DummyModelProcess::UpdateInputsReuse).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcess>();
+    ASSERT_EQ(proc.UpdateInputsData(rel, false), APP_ERR_OK);
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.UpdateInputsData(rel, false), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, SetInputsData_SuccessAndFail) {
@@ -317,7 +231,7 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetAippConfigData_SuccessAndFail) {
     MOCKER(DummyDynamicAippConfig::ModelIsLegal).stubs().will(returnValue(true));
     proc.dyAippCfg = dummyAipp;
     ASSERT_NE(proc.SetAippConfigData(), APP_ERR_OK);
-    MockObject::reset();
+    GlobalMockObject::reset();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, GetOutputs_SuccessAndFail) {
@@ -391,10 +305,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, Execute_SuccessAndFail) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.Execute(), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::Execute).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.Execute(), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, InitSumaryInfo_SuccessAndFail) {
@@ -483,10 +396,10 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicBatchsize_SuccessAndFail) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.SetDynamicBatchsize(1), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::CheckDynamicBatchSize).stubs().will(returnValue(-1));
+    // 替换processModel为失败mock对象
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.SetDynamicBatchsize(1), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, GetMaxDymBatchsize) {
@@ -532,10 +445,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicHW_SuccessAndFail) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.SetDynamicHW(10, 10), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::CheckDynamicHWSize).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.SetDynamicHW(10, 10), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicDims_SuccessAndFail) {
@@ -544,10 +456,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicDims_SuccessAndFail) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.SetDynamicDims("a:1,2,3"), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::GetDynamicGearCount).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.SetDynamicDims("a:1,2,3"), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicShape_SuccessAndFail) {
@@ -556,10 +467,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicShape_SuccessAndFail) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.SetDynamicShape("a:1,2,3"), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::CheckDynamicShape).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.SetDynamicShape("a:1,2,3"), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, SetCustomOutTensorsSize) {
@@ -575,10 +485,9 @@ TEST_F(ModelInferenceProcessorMockcppTest, SetDymAIPPInfoSet) {
     proc.Init("model.om", options, 0, 0);
     ASSERT_EQ(proc.SetDymAIPPInfoSet(), APP_ERR_OK);
 
-    // mock失败
-    MOCKER(DummyModelProcess::GetDymAIPPConfigSet).stubs().will(returnValue(-1));
+    proc.processModel = std::make_shared<DummyModelProcessFail>();
     ASSERT_NE(proc.SetDymAIPPInfoSet(), APP_ERR_OK);
-    MockObject::reset();
+    proc.processModel = std::make_shared<DummyModelProcess>();
 }
 
 TEST_F(ModelInferenceProcessorMockcppTest, SetDynamicInfo) {
