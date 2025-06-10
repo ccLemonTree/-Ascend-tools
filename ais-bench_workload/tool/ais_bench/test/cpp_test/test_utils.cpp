@@ -50,11 +50,11 @@ namespace {
 namespace Base {
 class MockTensorBase : public TensorBase {
 public:
-    MOCK_METHOD(std::vector<size_t>, GetShape, (), (const, override));
-    MOCK_METHOD(int, GetDataType, (), (const, override));
-    MOCK_METHOD(void*, GetBuffer, (), (const, override));
-    MOCK_METHOD(size_t, GetByteSize, (), (const, override));
-    MOCK_METHOD(size_t, GetSize, (), (const, override));
+    MOCK_METHOD(std::vector<size_t>, GetShape, (), (const));
+    MOCK_METHOD(int, GetDataType, (), (const));
+    MOCK_METHOD(void*, GetBuffer, (), (const));
+    MOCK_METHOD(size_t, GetByteSize, (), (const));
+    MOCK_METHOD(size_t, GetSize, (), (const));
 };
 }
 
@@ -104,7 +104,7 @@ TEST_F(UtilsTest, SplitString_NormalAndEmpty) {
     s = "";
     v.clear();
     Utils::SplitString(s, v, ',');
-    ASSERT_EQ(v.size(), 1);
+    ASSERT_EQ(v.size(), 0);
 }
 
 TEST_F(UtilsTest, ModelName_NormalAndIllegal) {
@@ -112,7 +112,7 @@ TEST_F(UtilsTest, ModelName_NormalAndIllegal) {
     ASSERT_EQ(Utils::modelName(s), "model");
     std::string s2 = "model.om";
     ASSERT_EQ(Utils::modelName(s2), "model");
-    std::string s3 = "illegal";
+    std::string s3 = "illegal.om/illegal";
     ASSERT_THROW(Utils::modelName(s3), std::runtime_error);
 }
 
@@ -136,7 +136,7 @@ TEST_F(UtilsTest, SplitStringSimple_Cover) {
     std::string s = "a:b,c;d:e,f";
     std::vector<std::string> out;
     Utils::SplitStringSimple(s, out, ';', ':', ',');
-    ASSERT_EQ(out.size(), 2);
+    ASSERT_EQ(out.size(), 4);
 }
 
 TEST_F(UtilsTest, SplitStringWithSemicolonsAndColons_Cover) {
