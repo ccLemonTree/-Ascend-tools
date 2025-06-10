@@ -169,6 +169,7 @@ TEST_F(UtilsTest, ReadBinFileToMemory_SuccessAndFail) {
     size_t offset = 0;
     std::ofstream f("test.bin", std::ios::binary);
     f.write("1234", 4); f.close();
+    chmod("test.bin", 0750); // 设置权限为750
     ASSERT_EQ(Utils::ReadBinFileToMemory("./test.bin", buf, 100, offset), SUCCESS);
     offset = 0;
     ASSERT_EQ(Utils::ReadBinFileToMemory("not_exist.bin", buf, 100, offset), FAILED);
@@ -180,6 +181,7 @@ TEST_F(UtilsTest, FillFileContentToMemory_SuccessAndFail) {
     size_t offset = 0;
     std::ofstream f("test.bin", std::ios::binary);
     f.write("1234", 4); f.close();
+    chmod("test.bin", 0750); // 设置权限为750
     ASSERT_EQ(Utils::FillFileContentToMemory("./test.bin", buf, 100, offset), SUCCESS);
     offset = 0;
     ASSERT_EQ(Utils::FillFileContentToMemory("not_exist.bin", buf, 100, offset), FAILED);
