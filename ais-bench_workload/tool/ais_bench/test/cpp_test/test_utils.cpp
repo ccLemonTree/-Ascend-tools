@@ -233,35 +233,28 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
     bool bool_buf[4] = {true, false, true, false};
 
     ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
-    // 捕获所有变量
-    ON_CALL(tensor, GetBuffer()).WillByDefault([&]() -> void* {
-        int dtype = tensor.GetDataType();
-        switch (dtype) {
-            case 0: return (void*)float_buf;
-            case 1: return (void*)float16_buf;
-            case 2: return (void*)int8_buf;
-            case 3: return (void*)int32_buf;
-            case 4: return (void*)uint8_buf;
-            case 6: return (void*)int16_buf;
-            case 7: return (void*)uint16_buf;
-            case 8: return (void*)uint32_buf;
-            case 9: return (void*)int64_buf;
-            case 10: return (void*)uint64_buf;
-            case 11: return (void*)double_buf;
-            case 12: return (void*)bool_buf;
-            default: return nullptr;
-        }
-    });
 
-    for (int t = 0; t <= 12; ++t) {
-        ON_CALL(tensor, GetDataType()).WillByDefault(Return(t));
-        if (t == 5) { // 不支持的类型
-            ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
-        } else {
-            // 只要GetBuffer不为nullptr，NpySave不会抛异常
-            ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), SUCCESS);
-        }
+    // 支持的类型
+    struct TypeBuf {
+        int dtype;
+        void* buf;
+    };
+    std::vector<TypeBuf> supported = {
+        {0, float_buf}, {1, float16_buf}, {2, int8_buf}, {3, int32_buf}, {4, uint8_buf},
+        {6, int16_buf}, {7, uint16_buf}, {8, uint32_buf}, {9, int64_buf}, {10, uint64_buf},
+        {11, double_buf}, {12, bool_buf}
+    };
+
+    for (const auto& tb : supported) {
+        ON_CALL(tensor, GetDataType()).WillByDefault(Return(tb.dtype));
+        ON_CALL(tensor, GetBuffer()).WillByDefault(Return(tb.buf));
+        ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), SUCCESS);
     }
+
+    // 不支持的类型
+    ON_CALL(tensor, GetDataType()).WillByDefault(Return(5));
+    ON_CALL(tensor, GetBuffer()).WillByDefault(Return(nullptr));
+    ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
 }
 
 TEST_F(UtilsTest, TensorToBin_SuccessAndFail) {
