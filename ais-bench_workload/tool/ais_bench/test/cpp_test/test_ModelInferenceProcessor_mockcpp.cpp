@@ -16,48 +16,48 @@ namespace {
 class DummyModelProcess : public ModelProcess {
 public:
     // 只mock需要的接口
-    Result LoadModelFromFile(const std::string&) { return SUCCESS; }
-    Result CreateDesc() { return SUCCESS; }
-    Result GetDynamicGearCount(size_t &gear) { gear = 1; return SUCCESS; }
-    Result GetDynamicIndex(size_t &idx) { idx = 0; return SUCCESS; }
-    Result GetAIPPIndexList(std::vector<size_t>& v) { v.clear(); return SUCCESS; }
-    Result GetInTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
+    UtilsResult::Result LoadModelFromFile(const std::string&) { return SUCCESS; }
+    UtilsResult::Result CreateDesc() { return SUCCESS; }
+    UtilsResult::Result GetDynamicGearCount(size_t &gear) { gear = 1; return SUCCESS; }
+    UtilsResult::Result GetDynamicIndex(size_t &idx) { idx = 0; return SUCCESS; }
+    UtilsResult::Result GetAIPPIndexList(std::vector<size_t>& v) { v.clear(); return SUCCESS; }
+    UtilsResult::Result GetInTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
         name = "input"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
     }
-    Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
+    UtilsResult::Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
         name = "output"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
     }
-    Result GetMaxBatchSize(uint64_t& maxBatchSize) { maxBatchSize = 8; return SUCCESS; }
-    Result CheckDynamicBatchSize(uint64_t, bool& is_dymbatch) { is_dymbatch = true; return SUCCESS; }
-    Result CheckDynamicHWSize(std::pair<int,int>, bool& is_dymHW) { is_dymHW = true; return SUCCESS; }
-    Result GetMaxDynamicHWSize(uint64_t& outsize) { outsize = 100; return SUCCESS; }
-    Result CheckDynamicDims(std::vector<std::string>, size_t, aclmdlIODims*) { return SUCCESS; }
-    Result CheckDynamicShape(std::vector<std::string>, std::map<std::string, std::vector<int64_t>>&, std::vector<int64_t>&) { return SUCCESS; }
-    Result SetDynamicBatchSize(uint64_t) { return SUCCESS; }
-    Result SetDynamicHW(std::pair<uint64_t,uint64_t>) { return SUCCESS; }
-    Result SetDynamicDims(std::vector<std::string>) { return SUCCESS; }
-    Result SetDynamicShape(std::map<std::string, std::vector<int64_t>>, std::vector<int64_t>&) { return SUCCESS; }
-    Result CreateInput(void*, size_t) { return SUCCESS; }
-    Result CreateOutput(void*, size_t) { return SUCCESS; }
-    Result CreateOutput() { return SUCCESS; }
-    Result Execute() { return SUCCESS; }
-    Result PrintDesc() { return SUCCESS; }
-    Result SetInputAIPP(size_t, void*) { return SUCCESS; }
-    Result GetOutTensorDesc(size_t, std::string&, int&, size_t&, std::vector<int64_t>&, size_t&) { return SUCCESS; }
-    Result GetCurOutputShape(size_t, bool, std::vector<int64_t>&) { return SUCCESS; }
+    UtilsResult::Result GetMaxBatchSize(uint64_t& maxBatchSize) { maxBatchSize = 8; return SUCCESS; }
+    UtilsResult::Result CheckDynamicBatchSize(uint64_t, bool& is_dymbatch) { is_dymbatch = true; return SUCCESS; }
+    UtilsResult::Result CheckDynamicHWSize(std::pair<int,int>, bool& is_dymHW) { is_dymHW = true; return SUCCESS; }
+    UtilsResult::Result GetMaxDynamicHWSize(uint64_t& outsize) { outsize = 100; return SUCCESS; }
+    UtilsResult::Result CheckDynamicDims(std::vector<std::string>, size_t, aclmdlIODims*) { return SUCCESS; }
+    UtilsResult::Result CheckDynamicShape(std::vector<std::string>, std::map<std::string, std::vector<int64_t>>&, std::vector<int64_t>&) { return SUCCESS; }
+    UtilsResult::Result SetDynamicBatchSize(uint64_t) { return SUCCESS; }
+    UtilsResult::Result SetDynamicHW(std::pair<uint64_t,uint64_t>) { return SUCCESS; }
+    UtilsResult::Result SetDynamicDims(std::vector<std::string>) { return SUCCESS; }
+    UtilsResult::Result SetDynamicShape(std::map<std::string, std::vector<int64_t>>, std::vector<int64_t>&) { return SUCCESS; }
+    UtilsResult::Result CreateInput(void*, size_t) { return SUCCESS; }
+    UtilsResult::Result CreateOutput(void*, size_t) { return SUCCESS; }
+    UtilsResult::Result CreateOutput() { return SUCCESS; }
+    UtilsResult::Result Execute() { return SUCCESS; }
+    UtilsResult::Result PrintDesc() { return SUCCESS; }
+    UtilsResult::Result SetInputAIPP(size_t, void*) { return SUCCESS; }
+    UtilsResult::Result GetOutTensorDesc(size_t, std::string&, int&, size_t&, std::vector<int64_t>&, size_t&) { return SUCCESS; }
+    UtilsResult::Result GetCurOutputShape(size_t, bool, std::vector<int64_t>&) { return SUCCESS; }
     void DestroyInput(bool) {}
     void DestroyOutput(bool) {}
     void DestroyDesc() {}
     void SetExceptionCallBack() {}
     int CheckDymAIPPInputExist() { return 1; }
-    Result FreeAIPP(aclmdlAIPP*) { return SUCCESS; }
+    UtilsResult::Result FreeAIPP(aclmdlAIPP*) { return SUCCESS; }
     size_t GetNumInputs() { return 1; }
     size_t GetNumOutputs() { return 1; }
     size_t GetOutTensorLen(size_t, bool) { return 24; }
-    Result UpdateInputsReuse(const std::vector<int>&) { return SUCCESS; }
-    Result UpdateInputsMemcpy(const std::vector<int>&) { return SUCCESS; }
-    Result CreateDymInput(size_t) { return SUCCESS; }
-    Result CreateZeroInput() { return SUCCESS; }
+    UtilsResult::Result UpdateInputsReuse(const std::vector<int>&) { return SUCCESS; }
+    UtilsResult::Result UpdateInputsMemcpy(const std::vector<int>&) { return SUCCESS; }
+    UtilsResult::Result CreateDymInput(size_t) { return SUCCESS; }
+    UtilsResult::Result CreateZeroInput() { return SUCCESS; }
     void GetDimInfo(size_t, aclmdlIODims*) {}
     void GetDymBatchInfo() {}
     void GetDymHWInfo() {}
