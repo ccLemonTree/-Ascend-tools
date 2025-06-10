@@ -24,7 +24,7 @@ public:
     UtilsResult::Result GetInTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
         name = "input"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
     }
-    UtilsResult::Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
+    UtilsResult::Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) override {
         name = "output"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
     }
     UtilsResult::Result GetMaxBatchSize(uint64_t& maxBatchSize) { maxBatchSize = 8; return SUCCESS; }
@@ -43,7 +43,6 @@ public:
     UtilsResult::Result Execute() { return SUCCESS; }
     UtilsResult::Result PrintDesc() { return SUCCESS; }
     UtilsResult::Result SetInputAIPP(size_t, void*) { return SUCCESS; }
-    UtilsResult::Result GetOutTensorDesc(size_t, std::string&, int&, size_t&, std::vector<int64_t>&, size_t&) { return SUCCESS; }
     UtilsResult::Result GetCurOutputShape(size_t, bool, std::vector<int64_t>&) { return SUCCESS; }
     void DestroyInput(bool) {}
     void DestroyOutput(bool) {}
