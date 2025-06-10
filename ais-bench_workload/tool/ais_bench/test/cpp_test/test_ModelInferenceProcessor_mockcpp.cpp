@@ -103,7 +103,7 @@ protected:
         MOCKER(std::make_shared<DynamicAippConfig>).stubs().will(returnValue(dummyDynamicAippConfig));
     }
     void TearDown() override {
-        MockObject::reset();
+        GlobalMockObject::reset();
     }
 };
 
@@ -114,7 +114,10 @@ TEST_F(ModelInferenceProcessorMockcppTest, Init_SuccessAndFail) {
     ASSERT_EQ(proc.Init("model.om", options, 0, 0), APP_ERR_OK);
 
     // 模拟make_shared抛异常
-    MOCKER(std::make_shared<ModelProcess>).stubs().will([]() -> std::shared_ptr<ModelProcess> { throw std::bad_alloc(); });
+    struct Thrower {
+        static std::shared_ptr<ModelProcess> Throw() { throw std::bad_alloc(); }
+    };
+    MOCKER(std::make_shared<ModelProcess>).stubs().will(call(Thrower::Throw));
     ASSERT_EQ(proc.Init("model.om", options, 0, 0), APP_ERR_ACL_BAD_ALLOC);
 }
 
