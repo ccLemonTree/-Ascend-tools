@@ -11,8 +11,14 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include "Base/ModelInfer/File.h"
+#include "Base/Tensor/TensorBase/TensorBase.h"
+#include "Base/Log/Log.h"
+#include "Base/ModelInfer/cnpy.h"
 
 // mock掉File类和cnpy、Base::TensorBase等相关依赖
+// 注意：mockcpp的MOCK_METHOD宏只能用于struct/class外部声明的虚函数
+// 这里直接用MOCKER宏+自由函数方式mock成员函数
 namespace {
 class File {
 public:
@@ -42,11 +48,13 @@ namespace Base {
     };
     class TensorBase {
     public:
-        MOCK_METHOD0(GetShape, std::vector<size_t>());
-        MOCK_METHOD0(GetDataType, int());
-        MOCK_METHOD0(GetBuffer, void*());
-        MOCK_METHOD0(GetByteSize, size_t());
-        MOCK_METHOD0(GetSize, size_t());
+        // 不用MOCK_METHOD宏，直接声明虚函数
+        virtual std::vector<size_t> GetShape() { return {}; }
+        virtual int GetDataType() { return 0; }
+        virtual void* GetBuffer() { return nullptr; }
+        virtual size_t GetByteSize() { return 0; }
+        virtual size_t GetSize() { return 0; }
+        virtual ~TensorBase() {}
     };
 }
 namespace cnpy {
@@ -69,8 +77,8 @@ USING_NAMESPACE_MOCKCPP
 
 class UtilsTest : public ::testing::Test {
 protected:
-    virtual void SetUp() { MockObject::reset(); }
-    virtual void TearDown() { MockObject::reset(); }
+    void SetUp() override { MockObject::reset(); }
+    void TearDown() override { MockObject::reset(); }
 };
 
 TEST_F(UtilsTest, CreateRandomNumSuccessAndFail) {
@@ -139,7 +147,7 @@ TEST_F(UtilsTest, PrintCurrentTime_Success) {
 }
 
 TEST_F(UtilsTest, PrintDiffTime_Normal) {
-    MOCKER(PROMPT_MSG).stubs().will([](const char*, ...){});
+    MOCKER(PROMPT_MSG).stubs().will([](const char*, ...){}); 
     double ms = Utils::printDiffTime(10, 2);
     ASSERT_NEAR(ms, 8000.0, 1e-6);
 }
@@ -356,5 +364,7 @@ TEST_F(UtilsTest, IsLegalDymString) {
 
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+    int ret = RUN_ALL_TESTS();
+    MockObject::reset();
+    return ret;
 }
