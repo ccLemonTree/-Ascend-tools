@@ -1,6 +1,7 @@
 // 编译参数: -std=c++11 -lmockcpp -lpthread
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
+#include <mockcpp/matcher.h> // 添加此头文件以获得call()声明
 #include "Base/ModelInfer/ModelInferenceProcessor.h"
 #include "Base/ModelInfer/model_process.h"
 #include "Base/ModelInfer/DynamicAippConfig.h"
@@ -103,7 +104,7 @@ protected:
         MOCKER(std::make_shared<DynamicAippConfig>).stubs().will(returnValue(dummyDynamicAippConfig));
     }
     void TearDown() override {
-        GlobalMockObject::reset();
+        MockObject::reset();
     }
 };
 
@@ -117,7 +118,7 @@ TEST_F(ModelInferenceProcessorMockcppTest, Init_SuccessAndFail) {
     struct Thrower {
         static std::shared_ptr<ModelProcess> Throw() { throw std::bad_alloc(); }
     };
-    MOCKER(std::make_shared<ModelProcess>).stubs().will(call(Thrower::Throw));
+    MOCKER(std::make_shared<ModelProcess>).stubs().will(mockcpp::call(Thrower::Throw));
     ASSERT_EQ(proc.Init("model.om", options, 0, 0), APP_ERR_ACL_BAD_ALLOC);
 }
 
