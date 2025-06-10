@@ -225,8 +225,8 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
     bool bool_buf[4] = {true, false, true, false};
 
     ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
-    // 针对不同类型返回不同的buffer
-    ON_CALL(tensor, GetBuffer()).WillByDefault([&tensor]() -> void* {
+    // 捕获所有变量
+    ON_CALL(tensor, GetBuffer()).WillByDefault([&]() -> void* {
         int dtype = tensor.GetDataType();
         switch (dtype) {
             case 0: return (void*)float_buf;
@@ -259,13 +259,25 @@ TEST_F(UtilsTest, TensorToBin_SuccessAndFail) {
     Base::MockTensorBase tensor;
     ON_CALL(tensor, GetBuffer()).WillByDefault(Return((void*)"abcd"));
     ON_CALL(tensor, GetByteSize()).WillByDefault(Return(4));
-    remove("a.bin");
-    ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), SUCCESS);
-    std::ofstream f("a.bin"); f.close();
-    ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
-    remove("a.bin");
-    EXPECT_CALL(fileOpener, OpenFileOfstream(_,_,_)).WillOnce(Return(false));
-    ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
+
+    // 成功写入
+    {
+        remove("a.bin");
+        ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), SUCCESS);
+    }
+    // 文件只读，写入失败
+    {
+        std::ofstream f("a.bin"); f.close();
+        chmod("a.bin", 0444);
+        ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
+        chmod("a.bin", 0644); // 恢复权限，避免remove失败
+        remove("a.bin");
+    }
+    // mock open file失败
+    {
+        EXPECT_CALL(fileOpener, OpenFileOfstream(_,_,_)).WillOnce(Return(false));
+        ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
+    }
 }
 
 TEST_F(UtilsTest, TensorToTxt_SuccessAndFail) {
