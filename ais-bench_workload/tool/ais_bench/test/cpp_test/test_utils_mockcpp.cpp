@@ -92,7 +92,8 @@ protected:
     void TearDown() override {
         delete g_fileMock;
         g_fileMock = nullptr;
-        mockcpp::MockObject<FileMock>::reset();
+        // mockcpp 2.7全局reset用MockObject::reset()而不是对象调用
+        mockcpp::MockObject::reset();
     }
 };
 
@@ -349,6 +350,6 @@ TEST_F(UtilsMockcppTest, IsLegalDymString_TrueAndFalse) {
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
-    mockcpp::MockObject<FileMock>::reset();
+    mockcpp::MockObject::reset();
     return ret;
 }
