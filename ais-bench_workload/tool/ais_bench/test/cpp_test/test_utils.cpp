@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <gmock/gmock.h>
 #include <fstream>
 #include <climits>
 #include <sys/stat.h>
@@ -11,39 +12,49 @@
 #include <stdexcept>
 #include <algorithm>
 #include "Base/ModelInfer/utils.h"
+#include "Base/ModelInfer/File.h"
+#include "Base/Tensor/TensorBase/TensorBase.h"
+#include "Base/Log/Log.h"
+#include "Base/ModelInfer/cnpy.h"
 
-// 直接重写File命名空间下的OpenFile函数进行mock
-namespace File {
-    bool OpenFile(const std::string&, std::ifstream& f, std::ios_base::openmode) {
-        // always succeed for ut
-        return true;
+
+
+// gmock方式mock File::OpenFile
+class MockFileOpener {
+public:
+    MOCK_METHOD(bool, OpenFileIfstream, (const std::string&, std::ifstream&, std::ios_base::openmode), ());
+    MOCK_METHOD(bool, OpenFileOfstream, (const std::string&, std::ofstream&, std::ios_base::openmode), ());
+    MOCK_METHOD(bool, OpenFileOfstreamSimple, (const std::string&, std::ofstream&), ());
+};
+MockFileOpener* g_fileOpener = nullptr;
+
+// 用函数指针替换法mock File::OpenFile
+namespace {
+    bool OpenFileIfstreamProxy(const std::string& path, std::ifstream& f, std::ios_base::openmode mode) {
+        if (g_fileOpener) return g_fileOpener->OpenFileIfstream(path, f, mode);
+        return false;
     }
-    bool OpenFile(const std::string&, std::ofstream& f, std::ios_base::openmode) {
-        // always succeed for ut
-        return true;
+    bool OpenFileOfstreamProxy(const std::string& path, std::ofstream& f, std::ios_base::openmode mode) {
+        if (g_fileOpener) return g_fileOpener->OpenFileOfstream(path, f, mode);
+        return false;
     }
-    bool OpenFile(const std::string&, std::ofstream& f) {
-        // always succeed for ut
-        return true;
+    bool OpenFileOfstreamSimpleProxy(const std::string& path, std::ofstream& f) {
+        if (g_fileOpener) return g_fileOpener->OpenFileOfstreamSimple(path, f);
+        return false;
     }
 }
 
-// 直接重写TensorBase相关方法进行mock
+// 替换File::OpenFile为proxy（需在utils.cpp等实现文件中用函数指针定义File::OpenFile，或用链接器替换/weak符号/LD_PRELOAD等方式）
+
+// mock TensorBase
 namespace Base {
 class MockTensorBase : public TensorBase {
 public:
-    std::vector<size_t> shape_;
-    int dtype_ = 0;
-    void* buf_ = nullptr;
-    size_t bytesize_ = 4;
-    size_t size_ = 4;
-    MockTensorBase() {}
-    MockTensorBase(int dtype) : dtype_(dtype) {}
-    std::vector<size_t> GetShape() const override { return shape_.empty() ? std::vector<size_t>{2,2} : shape_; }
-    int GetDataType() const override { return dtype_; }
-    void* GetBuffer() const override { return buf_ ? buf_ : (void*)"abcd"; }
-    size_t GetByteSize() const override { return bytesize_; }
-    size_t GetSize() const override { return size_; }
+    MOCK_METHOD(std::vector<size_t>, GetShape, (), (const, override));
+    MOCK_METHOD(int, GetDataType, (), (const, override));
+    MOCK_METHOD(void*, GetBuffer, (), (const, override));
+    MOCK_METHOD(size_t, GetByteSize, (), (const, override));
+    MOCK_METHOD(size_t, GetSize, (), (const, override));
 };
 }
 
@@ -63,11 +74,21 @@ typedef uint16_t aclFloat16;
 
 using namespace UtilsResult;
 using namespace std;
+using ::testing::Return;
+using ::testing::_;
 
 class UtilsTest : public ::testing::Test {
 protected:
-    void SetUp() override {}
-    void TearDown() override {}
+    MockFileOpener fileOpener;
+    void SetUp() override {
+        g_fileOpener = &fileOpener;
+        ON_CALL(fileOpener, OpenFileIfstream).WillByDefault(Return(true));
+        ON_CALL(fileOpener, OpenFileOfstream).WillByDefault(Return(true));
+        ON_CALL(fileOpener, OpenFileOfstreamSimple).WillByDefault(Return(true));
+    }
+    void TearDown() override {
+        g_fileOpener = nullptr;
+    }
 };
 
 TEST_F(UtilsTest, CreateRandomNum_Success) {
@@ -190,9 +211,10 @@ TEST_F(UtilsTest, CreateDynamicShapeDims_Cover) {
 TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
     Base::MockTensorBase tensor;
     std::vector<size_t> shape = {2,2};
-    tensor.shape_ = shape;
+    ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
+    ON_CALL(tensor, GetBuffer()).WillByDefault(Return((void*)"abcd"));
     for (int t = 0; t <= 12; ++t) {
-        tensor.dtype_ = t;
+        ON_CALL(tensor, GetDataType()).WillByDefault(Return(t));
         if (t == 5) { // 不支持的类型
             ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
         } else {
@@ -203,29 +225,25 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
 
 TEST_F(UtilsTest, TensorToBin_SuccessAndFail) {
     Base::MockTensorBase tensor;
-    tensor.buf_ = (void*)"abcd";
-    tensor.bytesize_ = 4;
+    ON_CALL(tensor, GetBuffer()).WillByDefault(Return((void*)"abcd"));
+    ON_CALL(tensor, GetByteSize()).WillByDefault(Return(4));
     remove("a.bin");
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), SUCCESS);
     std::ofstream f("a.bin"); f.close();
-    chmod("a.bin", 0444);
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
     remove("a.bin");
-    // mock失败
-    namespace File {
-        bool OpenFile(const std::string&, std::ofstream&, std::ios_base::openmode) { return false; }
-    }
+    EXPECT_CALL(fileOpener, OpenFileOfstream(_,_,_)).WillOnce(Return(false));
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
 }
 
 TEST_F(UtilsTest, TensorToTxt_SuccessAndFail) {
     Base::MockTensorBase tensor;
     std::vector<size_t> shape = {2,2};
-    tensor.shape_ = shape;
-    tensor.buf_ = (void*)"abcd";
-    tensor.size_ = 4;
+    ON_CALL(tensor, GetShape()).WillByDefault(Return(shape));
+    ON_CALL(tensor, GetBuffer()).WillByDefault(Return((void*)"abcd"));
+    ON_CALL(tensor, GetSize()).WillByDefault(Return(4));
     for (int t : {0,1,2,3,4,6,7,8,9,10,11,12,5}) {
-        tensor.dtype_ = t;
+        ON_CALL(tensor, GetDataType()).WillByDefault(Return(t));
         if (t == 5) {
             ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
         } else {
@@ -234,13 +252,10 @@ TEST_F(UtilsTest, TensorToTxt_SuccessAndFail) {
     }
     std::ofstream f("a.txt"); f.close();
     chmod("a.txt", 0444);
-    tensor.dtype_ = 0;
+    ON_CALL(tensor, GetDataType()).WillByDefault(Return(0));
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
     remove("a.txt");
-    // mock失败
-    namespace File {
-        bool OpenFile(const std::string&, std::ofstream&) { return false; }
-    }
+    EXPECT_CALL(fileOpener, OpenFileOfstreamSimple(_, _)).WillOnce(Return(false));
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
 }
 
@@ -290,4 +305,5 @@ TEST_F(UtilsTest, IsLegalDymString_TrueAndFalse) {
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
+
 }
