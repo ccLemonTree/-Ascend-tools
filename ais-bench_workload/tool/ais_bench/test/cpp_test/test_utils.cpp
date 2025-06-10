@@ -61,7 +61,13 @@ public:
 // mock cnpy
 namespace cnpy {
     template<typename T>
-    void NpySave(const std::string&, T*, std::vector<size_t>&) {}
+    void NpySave(const std::string& fname, T* data, std::vector<size_t>& shape, std::string mode = "w") {
+        // 模拟真实行为：data为nullptr时抛异常，否则什么都不做
+        if (data == nullptr) {
+            throw std::runtime_error("NpySave: origin data is null");
+        }
+        // 可选：模拟写文件行为（如需要可添加）
+    }
 }
 
 // mock aclFloat16
@@ -252,6 +258,7 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
         if (t == 5) { // 不支持的类型
             ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
         } else {
+            // 只要GetBuffer不为nullptr，NpySave不会抛异常
             ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), SUCCESS);
         }
     }
