@@ -12,6 +12,10 @@
 #include <stdexcept>
 #include <algorithm>
 #include "Base/ModelInfer/utils.h"
+#include "Base/ModelInfer/File.h"
+#include "Base/Tensor/TensorBase/TensorBase.h"
+#include "Base/Log/Log.h"
+#include "Base/ModelInfer/cnpy.h"
 
 // mock File
 class FileMock {
