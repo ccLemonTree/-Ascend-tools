@@ -16,37 +16,41 @@
 // mock File
 class FileMock {
 public:
-    MOCK_METHOD3(OpenFileIfstream, bool(const std::string&, std::ifstream&, std::ios_base::openmode));
-    MOCK_METHOD3(OpenFileOfstream, bool(const std::string&, std::ofstream&, std::ios_base::openmode));
-    MOCK_METHOD2(OpenFileOfstreamSimple, bool(const std::string&, std::ofstream&));
+    bool OpenFileIfstream(const std::string&, std::ifstream&, std::ios_base::openmode) { return true; }
+    bool OpenFileOfstream(const std::string&, std::ofstream&, std::ios_base::openmode) { return true; }
+    bool OpenFileOfstreamSimple(const std::string&, std::ofstream&) { return true; }
 };
 FileMock* g_fileMock = nullptr;
 
-// mock File::OpenFile
-namespace File {
-    bool OpenFile(const std::string& path, std::ifstream& f, std::ios_base::openmode mode) {
-        if (g_fileMock) return g_fileMock->OpenFileIfstream(path, f, mode);
-        return false;
-    }
-    bool OpenFile(const std::string& path, std::ofstream& f, std::ios_base::openmode mode) {
-        if (g_fileMock) return g_fileMock->OpenFileOfstream(path, f, mode);
-        return false;
-    }
-    bool OpenFile(const std::string& path, std::ofstream& f) {
-        if (g_fileMock) return g_fileMock->OpenFileOfstreamSimple(path, f);
-        return false;
-    }
+// 用全局函数指针替换法mock File::OpenFile，避免namespace冲突
+bool OpenFileIfstreamProxy(const std::string& path, std::ifstream& f, std::ios_base::openmode mode) {
+    if (g_fileMock) return g_fileMock->OpenFileIfstream(path, f, mode);
+    return false;
+}
+bool OpenFileOfstreamProxy(const std::string& path, std::ofstream& f, std::ios_base::openmode mode) {
+    if (g_fileMock) return g_fileMock->OpenFileOfstream(path, f, mode);
+    return false;
+}
+bool OpenFileOfstreamSimpleProxy(const std::string& path, std::ofstream& f) {
+    if (g_fileMock) return g_fileMock->OpenFileOfstreamSimple(path, f);
+    return false;
 }
 
 // mock TensorBase
 namespace Base {
 class MockTensorBase : public TensorBase {
 public:
-    MOCK_METHOD0(GetShape, std::vector<uint32_t>());
-    MOCK_METHOD0(GetDataType, int());
-    MOCK_METHOD0(GetBuffer, void*());
-    MOCK_METHOD0(GetByteSize, size_t());
-    MOCK_METHOD0(GetSize, size_t());
+    std::vector<uint32_t> shape_;
+    int dtype_ = 0;
+    void* buf_ = nullptr;
+    size_t bytesize_ = 4;
+    size_t size_ = 4;
+    MockTensorBase() {}
+    std::vector<uint32_t> GetShape() const { return shape_.empty() ? std::vector<uint32_t>{2,2} : shape_; }
+    int GetDataType() const { return dtype_; }
+    void* GetBuffer() const { return buf_ ? buf_ : (void*)"abcd"; }
+    size_t GetByteSize() const { return bytesize_; }
+    size_t GetSize() const { return size_; }
 };
 }
 
@@ -71,9 +75,6 @@ class UtilsMockcppTest : public ::testing::Test {
 protected:
     void SetUp() override {
         g_fileMock = new FileMock();
-        MOCKER(FileMock::OpenFileIfstream).stubs().will(returnValue(true));
-        MOCKER(FileMock::OpenFileOfstream).stubs().will(returnValue(true));
-        MOCKER(FileMock::OpenFileOfstreamSimple).stubs().will(returnValue(true));
     }
     void TearDown() override {
         delete g_fileMock;
@@ -215,7 +216,7 @@ TEST_F(UtilsMockcppTest, TensorToNumpy_AllTypes) {
     double double_buf[4] = {1.0, 2.0, 3.0, 4.0};
     bool bool_buf[4] = {true, false, true, false};
 
-    MOCKER(Base::MockTensorBase::GetShape).stubs().will(returnValue(shape));
+    tensor.shape_ = shape;
     // 支持的类型
     struct TypeBuf {
         int dtype;
@@ -228,21 +229,21 @@ TEST_F(UtilsMockcppTest, TensorToNumpy_AllTypes) {
     };
 
     for (const auto& tb : supported) {
-        MOCKER(Base::MockTensorBase::GetDataType).stubs().will(returnValue(tb.dtype));
-        MOCKER(Base::MockTensorBase::GetBuffer).stubs().will(returnValue(tb.buf));
+        tensor.dtype_ = tb.dtype;
+        tensor.buf_ = tb.buf;
         ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), SUCCESS);
     }
 
     // 不支持的类型
-    MOCKER(Base::MockTensorBase::GetDataType).stubs().will(returnValue(5));
-    MOCKER(Base::MockTensorBase::GetBuffer).stubs().will(returnValue(nullptr));
+    tensor.dtype_ = 5;
+    tensor.buf_ = nullptr;
     ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
 }
 
 TEST_F(UtilsMockcppTest, TensorToBin_SuccessAndFail) {
     Base::MockTensorBase tensor;
-    MOCKER(Base::MockTensorBase::GetBuffer).stubs().will(returnValue((void*)"abcd"));
-    MOCKER(Base::MockTensorBase::GetByteSize).stubs().will(returnValue(4));
+    tensor.buf_ = (void*)"abcd";
+    tensor.bytesize_ = 4;
 
     // 成功写入
     {
@@ -259,20 +260,20 @@ TEST_F(UtilsMockcppTest, TensorToBin_SuccessAndFail) {
     }
     // mock open file失败
     {
-        MOCKER(FileMock::OpenFileOfstream).stubs().will(returnValue(false));
+        g_fileMock->OpenFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return false; };
         ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
-        MOCKER(FileMock::OpenFileOfstream).stubs().will(returnValue(true));
+        g_fileMock->OpenFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return true; };
     }
 }
 
 TEST_F(UtilsMockcppTest, TensorToTxt_SuccessAndFail) {
     Base::MockTensorBase tensor;
     std::vector<uint32_t> shape = {2,2};
-    MOCKER(Base::MockTensorBase::GetShape).stubs().will(returnValue(shape));
-    MOCKER(Base::MockTensorBase::GetBuffer).stubs().will(returnValue((void*)"abcd"));
-    MOCKER(Base::MockTensorBase::GetSize).stubs().will(returnValue(4));
+    tensor.shape_ = shape;
+    tensor.buf_ = (void*)"abcd";
+    tensor.size_ = 4;
     for (int t : {0,1,2,3,4,6,7,8,9,10,11,12,5}) {
-        MOCKER(Base::MockTensorBase::GetDataType).stubs().will(returnValue(t));
+        tensor.dtype_ = t;
         if (t == 5) {
             ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
         } else {
@@ -281,12 +282,12 @@ TEST_F(UtilsMockcppTest, TensorToTxt_SuccessAndFail) {
     }
     std::ofstream f("a.txt"); f.close();
     chmod("a.txt", 0444);
-    MOCKER(Base::MockTensorBase::GetDataType).stubs().will(returnValue(0));
+    tensor.dtype_ = 0;
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
     remove("a.txt");
-    MOCKER(FileMock::OpenFileOfstreamSimple).stubs().will(returnValue(false));
+    g_fileMock->OpenFileOfstreamSimple = [](const std::string&, std::ofstream&) { return false; };
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
-    MOCKER(FileMock::OpenFileOfstreamSimple).stubs().will(returnValue(true));
+    g_fileMock->OpenFileOfstreamSimple = [](const std::string&, std::ofstream&) { return true; };
 }
 
 TEST_F(UtilsMockcppTest, TailContain_TrueAndFalse) {
