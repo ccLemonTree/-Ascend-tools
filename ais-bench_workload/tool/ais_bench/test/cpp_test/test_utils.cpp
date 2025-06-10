@@ -13,31 +13,42 @@
 #include <sstream>
 #include <stdexcept>
 #include <algorithm>
-#include "utils.h"
+#include "Base/ModelInfer/utils.h"
+#include "Base/ModelInfer/File.h"
 
 // mock File
-MOCK_CLASS(File)
-{
-    MOCK_METHOD3(OpenFile, bool(const std::string&, std::ifstream&, std::ios_base::openmode));
-    MOCK_METHOD3(OpenFile, bool(const std::string&, std::ofstream&, std::ios_base::openmode));
-    MOCK_METHOD2(OpenFile, bool(const std::string&, std::ofstream&));
+struct MockFile {
+    MOCK_METHOD(bool, OpenFileIfstream, (const std::string&, std::ifstream&, std::ios_base::openmode), ());
+    MOCK_METHOD(bool, OpenFileOfstream, (const std::string&, std::ofstream&, std::ios_base::openmode), ());
+    MOCK_METHOD(bool, OpenFileOfstreamSimple, (const std::string&, std::ofstream&), ());
 };
-File* g_fileMock = nullptr;
+MockFile* g_fileMock = nullptr;
 
-#define MOCK_FILE_OPENFILE_OK() \
-    MOCKER(File::OpenFile).stubs().will(returnValue(true));
-#define MOCK_FILE_OPENFILE_FAIL() \
-    MOCKER(File::OpenFile).stubs().will(returnValue(false));
+// mockcpp只能mock成员函数，不能mock重载的同名函数，需分别mock
+namespace File {
+    bool OpenFile(const std::string& path, std::ifstream& f, std::ios_base::openmode mode) {
+        if (g_fileMock) return g_fileMock->OpenFileIfstream(path, f, mode);
+        return false;
+    }
+    bool OpenFile(const std::string& path, std::ofstream& f, std::ios_base::openmode mode) {
+        if (g_fileMock) return g_fileMock->OpenFileOfstream(path, f, mode);
+        return false;
+    }
+    bool OpenFile(const std::string& path, std::ofstream& f) {
+        if (g_fileMock) return g_fileMock->OpenFileOfstreamSimple(path, f);
+        return false;
+    }
+}
 
 // mock TensorBase
 namespace Base {
-class TensorBase {
+class MockTensorBase : public TensorBase {
 public:
-    MOCK_METHOD0(GetShape, std::vector<size_t>());
-    MOCK_METHOD0(GetDataType, int());
-    MOCK_METHOD0(GetBuffer, void*());
-    MOCK_METHOD0(GetByteSize, size_t());
-    MOCK_METHOD0(GetSize, size_t());
+    MOCK_METHOD(std::vector<size_t>, GetShape, (), (override));
+    MOCK_METHOD(int, GetDataType, (), (override));
+    MOCK_METHOD(void*, GetBuffer, (), (override));
+    MOCK_METHOD(size_t, GetByteSize, (), (override));
+    MOCK_METHOD(size_t, GetSize, (), (override));
 };
 }
 
@@ -61,9 +72,14 @@ using namespace std;
 class UtilsTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        MOCK_FILE_OPENFILE_OK();
+        g_fileMock = new MockFile();
+        ON_CALL(*g_fileMock, OpenFileIfstream).WillByDefault(testing::Return(true));
+        ON_CALL(*g_fileMock, OpenFileOfstream).WillByDefault(testing::Return(true));
+        ON_CALL(*g_fileMock, OpenFileOfstreamSimple).WillByDefault(testing::Return(true));
     }
     void TearDown() override {
+        delete g_fileMock;
+        g_fileMock = nullptr;
         mockcpp::MockObject::reset();
     }
 };
@@ -186,13 +202,13 @@ TEST_F(UtilsTest, CreateDynamicShapeDims_Cover) {
 }
 
 TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
-    Base::TensorBase tensor;
+    Base::MockTensorBase tensor;
     std::vector<size_t> shape = {2,2};
-    MOCKER(Base::TensorBase::GetShape).stubs().will(returnValue(shape));
-    MOCKER(Base::TensorBase::GetBuffer).stubs().will(returnValue((void*)nullptr));
+    ON_CALL(tensor, GetShape).WillByDefault(testing::Return(shape));
+    ON_CALL(tensor, GetBuffer).WillByDefault(testing::Return((void*)nullptr));
     int types[] = {0,1,2,3,4,5,6,7,8,9,10,11};
     for (int t : types) {
-        MOCKER(Base::TensorBase::GetDataType).stubs().will(returnValue(t));
+        ON_CALL(tensor, GetDataType).WillByDefault(testing::Return(t));
         if (t == 11) {
             ASSERT_EQ(Utils::TensorToNumpy("a.npy", tensor), FAILED);
         } else {
@@ -202,28 +218,28 @@ TEST_F(UtilsTest, TensorToNumpy_AllTypes) {
 }
 
 TEST_F(UtilsTest, TensorToBin_SuccessAndFail) {
-    Base::TensorBase tensor;
-    MOCKER(Base::TensorBase::GetBuffer).stubs().will(returnValue((void*)"abcd"));
-    MOCKER(Base::TensorBase::GetByteSize).stubs().will(returnValue(4));
+    Base::MockTensorBase tensor;
+    ON_CALL(tensor, GetBuffer).WillByDefault(testing::Return((void*)"abcd"));
+    ON_CALL(tensor, GetByteSize).WillByDefault(testing::Return(4));
     remove("a.bin");
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), SUCCESS);
     std::ofstream f("a.bin"); f.close();
     chmod("a.bin", 0444);
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
     remove("a.bin");
-    MOCK_FILE_OPENFILE_FAIL();
+    ON_CALL(*g_fileMock, OpenFileOfstreamSimple).WillByDefault(testing::Return(false));
     ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
 }
 
 TEST_F(UtilsTest, TensorToTxt_SuccessAndFail) {
-    Base::TensorBase tensor;
+    Base::MockTensorBase tensor;
     std::vector<size_t> shape = {2,2};
-    MOCKER(Base::TensorBase::GetShape).stubs().will(returnValue(shape));
-    MOCKER(Base::TensorBase::GetBuffer).stubs().will(returnValue((void*)"abcd"));
-    MOCKER(Base::TensorBase::GetSize).stubs().will(returnValue(4));
+    ON_CALL(tensor, GetShape).WillByDefault(testing::Return(shape));
+    ON_CALL(tensor, GetBuffer).WillByDefault(testing::Return((void*)"abcd"));
+    ON_CALL(tensor, GetSize).WillByDefault(testing::Return(4));
     int types[] = {0,1,2,3,4,5,6,7,8,9,10,11};
     for (int t : types) {
-        MOCKER(Base::TensorBase::GetDataType).stubs().will(returnValue(t));
+        ON_CALL(tensor, GetDataType).WillByDefault(testing::Return(t));
         if (t == 11) {
             ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
         } else {
@@ -232,10 +248,10 @@ TEST_F(UtilsTest, TensorToTxt_SuccessAndFail) {
     }
     std::ofstream f("a.txt"); f.close();
     chmod("a.txt", 0444);
-    MOCKER(Base::TensorBase::GetDataType).stubs().will(returnValue(0));
+    ON_CALL(tensor, GetDataType).WillByDefault(testing::Return(0));
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
     remove("a.txt");
-    MOCK_FILE_OPENFILE_FAIL();
+    ON_CALL(*g_fileMock, OpenFileOfstreamSimple).WillByDefault(testing::Return(false));
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
 }
 
