@@ -22,11 +22,9 @@ public:
     UtilsResult::Result GetDynamicIndex(size_t &idx) { idx = 0; return SUCCESS; }
     UtilsResult::Result GetAIPPIndexList(std::vector<size_t>& v) { v.clear(); return SUCCESS; }
     UtilsResult::Result GetInTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
-        name = "input"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
-    }
-    UtilsResult::Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) override {
-        name = "output"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS;
-    }
+        name = "input"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS; }
+    UtilsResult::Result GetOutTensorDesc(size_t, std::string& name, int& datatype, size_t& format, std::vector<int64_t>& shape, size_t& size) {
+        name = "output"; datatype = 0; format = 0; shape = {1,2,3}; size = 24; return SUCCESS; }
     UtilsResult::Result GetMaxBatchSize(uint64_t& maxBatchSize) { maxBatchSize = 8; return SUCCESS; }
     UtilsResult::Result CheckDynamicBatchSize(uint64_t, bool& is_dymbatch) { is_dymbatch = true; return SUCCESS; }
     UtilsResult::Result CheckDynamicHWSize(std::pair<int,int>, bool& is_dymHW) { is_dymHW = true; return SUCCESS; }
@@ -98,13 +96,11 @@ std::shared_ptr<DynamicAippConfig> MakeDummyDynamicAippConfig() {
 class ModelInferenceProcessorMockcppTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        // 替换ModelProcess和DynamicAippConfig为dummy
-        MOCKER(std::make_shared<ModelProcess>).stubs().will([]() {
-            return Base::MakeDummyModelProcess();
-        });
-        MOCKER(std::make_shared<DynamicAippConfig>).stubs().will([]() {
-            return Base::MakeDummyDynamicAippConfig();
-        });
+        // mockcpp 2.7的MOCKER().stubs().will()不支持lambda，需用returnValue或固定对象
+        static auto dummyModelProcess = Base::MakeDummyModelProcess();
+        static auto dummyDynamicAippConfig = Base::MakeDummyDynamicAippConfig();
+        MOCKER(std::make_shared<ModelProcess>).stubs().will(returnValue(dummyModelProcess));
+        MOCKER(std::make_shared<DynamicAippConfig>).stubs().will(returnValue(dummyDynamicAippConfig));
     }
     void TearDown() override {
         MockObject::reset();
