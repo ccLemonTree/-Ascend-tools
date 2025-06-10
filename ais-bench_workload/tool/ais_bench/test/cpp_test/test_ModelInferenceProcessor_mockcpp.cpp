@@ -10,6 +10,7 @@
 #include <string>
 
 using namespace Base;
+using namespace UtilsResult;
 
 namespace {
 class DummyModelProcess : public ModelProcess {

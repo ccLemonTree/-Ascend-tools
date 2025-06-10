@@ -23,11 +23,7 @@
 #include "Base/Tensor/TensorBase/TensorBase.h"
 #include "Base/ModelInfer/DynamicAippConfig.h"
 
-// using namespace UtilsResult; // <-- 删除这行，避免Result全局污染
-
-namespace UtilsResult { // 明确限定Result类型
-    typedef int Result;
-}
+using namespace UtilsResult;
 
 enum NORMAL_DATA_TYPE {
     TYPE_FLOAT,
