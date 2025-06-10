@@ -20,23 +20,32 @@
 // mock File
 class FileMock {
 public:
-    bool OpenFileIfstream(const std::string&, std::ifstream&, std::ios_base::openmode) { return true; }
-    bool OpenFileOfstream(const std::string&, std::ofstream&, std::ios_base::openmode) { return true; }
-    bool OpenFileOfstreamSimple(const std::string&, std::ofstream&) { return true; }
+    typedef bool (*OpenFileIfstreamType)(const std::string&, std::ifstream&, std::ios_base::openmode);
+    typedef bool (*OpenFileOfstreamType)(const std::string&, std::ofstream&, std::ios_base::openmode);
+    typedef bool (*OpenFileOfstreamSimpleType)(const std::string&, std::ofstream&);
+
+    FileMock() {
+        openFileIfstream = [](const std::string&, std::ifstream&, std::ios_base::openmode) { return true; };
+        openFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return true; };
+        openFileOfstreamSimple = [](const std::string&, std::ofstream&) { return true; };
+    }
+    OpenFileIfstreamType openFileIfstream;
+    OpenFileOfstreamType openFileOfstream;
+    OpenFileOfstreamSimpleType openFileOfstreamSimple;
 };
 FileMock* g_fileMock = nullptr;
 
 // 用全局函数指针替换法mock File::OpenFile，避免namespace冲突
 bool OpenFileIfstreamProxy(const std::string& path, std::ifstream& f, std::ios_base::openmode mode) {
-    if (g_fileMock) return g_fileMock->OpenFileIfstream(path, f, mode);
+    if (g_fileMock) return g_fileMock->openFileIfstream(path, f, mode);
     return false;
 }
 bool OpenFileOfstreamProxy(const std::string& path, std::ofstream& f, std::ios_base::openmode mode) {
-    if (g_fileMock) return g_fileMock->OpenFileOfstream(path, f, mode);
+    if (g_fileMock) return g_fileMock->openFileOfstream(path, f, mode);
     return false;
 }
 bool OpenFileOfstreamSimpleProxy(const std::string& path, std::ofstream& f) {
-    if (g_fileMock) return g_fileMock->OpenFileOfstreamSimple(path, f);
+    if (g_fileMock) return g_fileMock->openFileOfstreamSimple(path, f);
     return false;
 }
 
@@ -83,7 +92,7 @@ protected:
     void TearDown() override {
         delete g_fileMock;
         g_fileMock = nullptr;
-        mockcpp::MockObject::reset();
+        mockcpp::MockObject<FileMock>::reset();
     }
 };
 
@@ -264,9 +273,9 @@ TEST_F(UtilsMockcppTest, TensorToBin_SuccessAndFail) {
     }
     // mock open file失败
     {
-        g_fileMock->OpenFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return false; };
+        g_fileMock->openFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return false; };
         ASSERT_EQ(Utils::TensorToBin("a.bin", tensor), FAILED);
-        g_fileMock->OpenFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return true; };
+        g_fileMock->openFileOfstream = [](const std::string&, std::ofstream&, std::ios_base::openmode) { return true; };
     }
 }
 
@@ -289,9 +298,9 @@ TEST_F(UtilsMockcppTest, TensorToTxt_SuccessAndFail) {
     tensor.dtype_ = 0;
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
     remove("a.txt");
-    g_fileMock->OpenFileOfstreamSimple = [](const std::string&, std::ofstream&) { return false; };
+    g_fileMock->openFileOfstreamSimple = [](const std::string&, std::ofstream&) { return false; };
     ASSERT_EQ(Utils::TensorToTxt("a.txt", tensor), FAILED);
-    g_fileMock->OpenFileOfstreamSimple = [](const std::string&, std::ofstream&) { return true; };
+    g_fileMock->openFileOfstreamSimple = [](const std::string&, std::ofstream&) { return true; };
 }
 
 TEST_F(UtilsMockcppTest, TailContain_TrueAndFalse) {
@@ -338,9 +347,8 @@ TEST_F(UtilsMockcppTest, IsLegalDymString_TrueAndFalse) {
 }
 
 int main(int argc, char **argv) {
-    mockcpp::initMockcpp();
     ::testing::InitGoogleTest(&argc, argv);
     int ret = RUN_ALL_TESTS();
-    mockcpp::cleanupMockcpp();
+    mockcpp::MockObject<FileMock>::reset();
     return ret;
 }
