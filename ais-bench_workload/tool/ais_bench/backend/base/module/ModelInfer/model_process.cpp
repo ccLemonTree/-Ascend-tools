@@ -21,7 +21,7 @@
 #include "utils.h"
 #include "model_process.h"
 
-
+using namespace UtilsResult;
 using namespace std;
 namespace {
 bool g_isDevice = true;
