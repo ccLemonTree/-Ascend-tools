@@ -25,7 +25,12 @@
 ### 使用方法
 业务主要分为三步：
 1、通信域初始化：即host建链，收集全卡npu IP并分发
+     rank0 起server，所有卡起client
 2、npu间建链，npu ip  在第一阶段已知，做npu间链路建立，并交换关键数据（dma、notify相关数据）
 3、task(包括dma、notify)下发调度执行
- 
+
+### 参数说明
+
+ 参数名	                说明
+--log_file_path	日志文件存放路径
 
