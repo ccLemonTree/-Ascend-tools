@@ -10,7 +10,7 @@ from ais_bench.benchmark.calculators.base_perf_metric_calculator import BasePerf
 from ais_bench.benchmark.registry import PERF_METRIC_CALCULATORS
 from ais_bench.benchmark.calculators.base_perf_metric_calculator import is_legal_percentage_str, DEFAULT_STATS, MAX_STATS_LEN
 
-WAVE_OFFSET = 0.05
+WAVE_OFFSET = 0.02
 
 @PERF_METRIC_CALCULATORS.register_module()
 class StablePerfMetricCalculator(BasePerfMetricCalculator):
