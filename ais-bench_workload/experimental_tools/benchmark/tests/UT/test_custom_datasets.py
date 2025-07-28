@@ -60,6 +60,19 @@ class TestClass:
             json.dump({"question": "1+1=", "answer": "2"}, f)
             f.write('\n')
 
+        # 准备带max_tokens的测试数据
+        self.mcq_jsonl_with_max_tokens = os.path.join(self.tmpdir, "mcq_test_with_max_tokens.jsonl")
+        self.qa_csv_with_max_tokens = os.path.join(self.tmpdir, "qa_test_with_max_tokens.csv")
+        
+        with open(self.mcq_jsonl_with_max_tokens, 'w', encoding='utf-8') as f:
+            json.dump({"question": "1+1=", "A": "2", "B": "3", "C": "4", "answer": "A", "max_tokens":512}, f)
+            f.write('\n')
+
+        with open(self.qa_csv_with_max_tokens, 'w', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(["question", "answer", "max_tokens"])
+            writer.writerow(["1+1=", "2", 512])
+
     def test_mcq_csv_config_generation(self):
         """测试MCQ.csv类型配置生成"""
         config = {
@@ -76,7 +89,7 @@ class TestClass:
         
         # 验证prompt模板
         reader_cfg = result["reader_cfg"]
-        assert ['question', 'A', 'B', 'C'] == reader_cfg["input_columns"]
+        assert ['question'] == reader_cfg["input_columns"]
         assert "answer" == reader_cfg["output_column"]
 
         infer_cfg = result["infer_cfg"]
@@ -88,6 +101,7 @@ class TestClass:
         evaluator = result["eval_cfg"]["evaluator"]
         assert evaluator["type"] == OPT_SIM_ACC_EVALUATOR_NAME
         assert len(evaluator["options"]) == 3
+        assert ['A', 'B', 'C'] == evaluator["options"]
         
         # 验证类型字符串化
         assert "CustomDataset" in result["type"]
@@ -108,7 +122,7 @@ class TestClass:
         
         # 验证prompt模板
         reader_cfg = result["reader_cfg"]
-        assert ['question', 'A', 'B', 'C'] == reader_cfg["input_columns"]
+        assert ['question'] == reader_cfg["input_columns"]
         assert "answer" == reader_cfg["output_column"]
 
         infer_cfg = result["infer_cfg"]
@@ -120,7 +134,7 @@ class TestClass:
         evaluator = result["eval_cfg"]["evaluator"]
         assert evaluator["type"] == OPT_SIM_ACC_EVALUATOR_NAME
         assert len(evaluator["options"]) == 3
-
+        assert ['A', 'B', 'C'] == evaluator["options"]
         
         # 验证类型字符串化
         assert "CustomDataset" in result["type"]
@@ -194,3 +208,67 @@ class TestClass:
 
         # 应识别为QA类型
         assert result["eval_cfg"]["evaluator"]["type"] == ACC_EVALUATOR_NAME
+
+    def test_mcq_jsonl_with_max_tokens_config_generation(self):
+        """测试MCQ_test_with_max_tokens.jsonl类型配置生成"""
+        config = {
+            "path": str(self.mcq_jsonl_with_max_tokens)
+        }
+        
+        result = make_custom_dataset_config(config)
+                
+        # 验证基础结构
+        assert "abbr" in result
+        assert result["type"] == CUSTOM_DATASET_NAME
+        assert "mcq_test" in result["abbr"]
+        assert result["path"] == str(self.mcq_jsonl_with_max_tokens)
+        
+        # 验证prompt模板
+        reader_cfg = result["reader_cfg"]
+        assert ['question'] == reader_cfg["input_columns"]
+        assert "answer" == reader_cfg["output_column"]
+        assert "max_tokens" == reader_cfg["max_tokens_column"]
+
+        infer_cfg = result["infer_cfg"]
+        assert "Question: {question}" in infer_cfg["prompt_template"]["template"]
+        assert "A. {A}\nB. {B}\nC. {C}\n" in infer_cfg["prompt_template"]["template"]
+        assert "Answer: {answer}" in infer_cfg["prompt_template"]["template"]
+        
+        # 验证评估器配置
+        evaluator = result["eval_cfg"]["evaluator"]
+        assert evaluator["type"] == OPT_SIM_ACC_EVALUATOR_NAME
+        assert len(evaluator["options"]) == 3
+        assert ['A', 'B', 'C'] == evaluator["options"]
+        
+        # 验证类型字符串化
+        assert "CustomDataset" in result["type"]
+    
+    def test_qa_csv_with_max_tokens_config_generation(self):
+        """测试QA_test_with_max_tokens.csv类型配置生成"""
+        config = {
+            "path": str(self.qa_csv_with_max_tokens)
+        }
+        
+        result = make_custom_dataset_config(config)
+
+        # 验证基础结构
+        assert "abbr" in result
+        assert result["type"] == CUSTOM_DATASET_NAME
+        assert "qa_test" in result["abbr"]
+        assert result["path"] == str(self.qa_csv_with_max_tokens)
+        
+        # 验证prompt模板
+        reader_cfg = result["reader_cfg"]
+        assert "question" in reader_cfg["input_columns"]
+        assert "answer" == reader_cfg["output_column"]
+        assert "max_tokens" == reader_cfg["max_tokens_column"]
+
+        infer_cfg = result["infer_cfg"]
+        assert "Question: {question}" in infer_cfg["prompt_template"]["template"]
+        assert "Answer: {answer}" in infer_cfg["prompt_template"]["template"]
+        
+        # 验证评估器配置
+        assert result["eval_cfg"]["evaluator"]["type"] == ACC_EVALUATOR_NAME
+        
+        # 验证类型字符串化
+        assert "CustomDataset" in result["type"]
