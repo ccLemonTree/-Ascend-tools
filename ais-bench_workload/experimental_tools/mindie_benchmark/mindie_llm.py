@@ -54,8 +54,11 @@ def main():
     node_rank = run_cfg.get(Const.NODE_RANK, 0)
     
     if not os.path.exists(cfg.work_dir) or not os.listdir(
-                    cfg.work_dir) and node_rank == 0:
-        raise ValueError(f"No performance data found in {cfg.work_dir}. Please check if the run was successful.")
+                    cfg.work_dir):
+        if node_rank == 0:
+            raise ValueError(f"No performance data found in {cfg.work_dir}. Please check if the run was successful.")
+        else:
+            print("Please check performance data in node 0 machine.")
     else:
         dirs = os.listdir(cfg.work_dir)
         dir_time_str = sorted(dirs)[-1]
