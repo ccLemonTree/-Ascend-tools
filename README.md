@@ -39,6 +39,8 @@ Ascend tools，昇腾工具仓库。
     **符号化推导结果标记工具**：该工具提供标记符号化推导结果的能力，配合修改后的netron打开处理后的dump图，可以通过颜色区分算子的符号化推导是否成功。
 
 
+13. [msaicerr](https://gitee.com/ascend/tools/tree/master/msaicerr)  
+    **msaicerr**： Aicore Error分析工具。
 #### 贡献
 
 欢迎参与贡献。更多详情，请参阅我们的[贡献者Wiki](./CONTRIBUTING.md)。
