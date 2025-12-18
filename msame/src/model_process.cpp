@@ -306,20 +306,39 @@ Result ModelProcess::GetMaxBatchSize(uint64_t &maxBatchSize)
     return SUCCESS;
 }
 
-Result ModelProcess::GetCurOutputDimsMul(size_t index, vector<int64_t>& curOutputDimsMul)
+Result ModelProcess::GetCurOutputDimsMul(size_t index, vector<int64_t>& curOutputDimsMul, bool is_dymshape)
 {
     aclError ret; 
     aclmdlIODims ioDims;
     int64_t tmp_dim = 1;
-    ret = aclmdlGetCurOutputDims(modelDesc_, index, &ioDims);
-    if (ret != ACL_SUCCESS) {
-        cout << aclGetRecentErrMsg() << endl;
-        WARN_LOG("aclmdlGetCurOutputDims failed ret[%d], maybe the modle has dynamic shape", ret);
-        return FAILED;
-    }
-    for (int i = 1; i < ioDims.dimCount; i++) {
-        tmp_dim *= ioDims.dims[ioDims.dimCount - i];
-        curOutputDimsMul.push_back(tmp_dim);
+    if (!is_dymshape) {
+        ret = aclmdlGetCurOutputDims(modelDesc_, index, &ioDims);
+        if (ret != ACL_SUCCESS) {
+            cout << aclGetRecentErrMsg() << endl;
+            WARN_LOG("aclmdlGetCurOutputDims failed ret[%d], maybe the modle has dynamic shape", ret);
+            return FAILED;
+        }
+        for (int i = 1; i < ioDims.dimCount; i++) {
+            tmp_dim *= ioDims.dims[ioDims.dimCount - i];
+            curOutputDimsMul.push_back(tmp_dim);
+        }
+    } else {
+        aclTensorDesc *outputDesc = aclmdlGetDatasetTensorDesc(output_, index);
+        size_t dims_num = aclGetTensorDescNumDims(outputDesc);
+        int64_t dim_value = 0;
+        for (int i = 0; i < dims_num; i++) {
+            ret = aclGetTensorDescDimV2(outputDesc, i, &dim_value);
+            if ((ret != ACL_SUCCESS) || (dim_value == -1)) {
+                WARN_LOG("aclGetTensorDescDimV2 failed ret[%d]", ret);
+                return FAILED;
+            }
+            if (i == 0) {
+                tmp_dim = dim_value;
+            } else {
+                tmp_dim *= dim_value;
+                curOutputDimsMul.push_back(tmp_dim);
+            }
+        }
     }
     return SUCCESS;
 }
@@ -728,16 +747,15 @@ void ModelProcess::OutputModelResult(std::string& s, std::string& modelName, std
         aclDataBuffer* dataBuffer = aclmdlGetDatasetBuffer(output_, i);
         data = aclGetDataBufferAddr(dataBuffer);
         if (is_dymshape){
-	    aclTensorDesc *outputDesc = aclmdlGetDatasetTensorDesc(output_, i);
-	    len = aclGetTensorDescSize(outputDesc);
-	}
-        else
-	{
-	    len = aclGetDataBufferSizeV2(dataBuffer);
+	        aclTensorDesc *outputDesc = aclmdlGetDatasetTensorDesc(output_, i);
+	        len = aclGetTensorDescSize(outputDesc);
+	    } else {
+	        len = aclGetDataBufferSizeV2(dataBuffer);
             if (dymbatch_size > 0 && maxBatchSize > 0){
                 len = len / (maxBatchSize / dymbatch_size);
             }
-	}
+	    }
+
         aclDataType datatype = aclmdlGetOutputDataType(modelDesc_, i);
         if (!g_is_device) {
             ret = aclrtMallocHost(&outHostData, len);
@@ -799,7 +817,7 @@ void ModelProcess::OutputModelResult(std::string& s, std::string& modelName, std
         }
         if (g_is_txt) {
             vector<int64_t> curOutputDimsMul;
-            ret = GetCurOutputDimsMul(i, curOutputDimsMul);
+            ret = GetCurOutputDimsMul(i, curOutputDimsMul, is_dymshape);
             ofstream outstr(s + "/" + modelName + "_output_" + to_string(i) + ".txt", ios::out);
             switch (datatype) {
             case 0:

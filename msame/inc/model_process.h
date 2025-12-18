@@ -188,7 +188,7 @@ public:
     /**
     * @brief get current output dims mul
     */
-    Result GetCurOutputDimsMul(size_t index,  std::vector<int64_t>& curOutputDimsMul);
+    Result GetCurOutputDimsMul(size_t index,  std::vector<int64_t>& curOutputDimsMul, bool is_dymshape);
 
     void SetExceptionCallBack();
 
